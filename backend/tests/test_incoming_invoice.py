@@ -14,9 +14,17 @@ PROFILE = {
 
 @pytest.mark.parametrize(("buyer", "result"), [
     ("Example Taxpayer\nNIF: ES X0000000A", "tax_id"),
+    ("Example Taxpayer\nNIF/CIF: X0000000A", "tax_id"),
+    ("Example Taxpayer\nNIF/NIE: ES X0000000A", "tax_id"),
+    ("Example Taxpayer\nDNI: X0000000A", "tax_id"),
     ("Example Taxpayer\nCalle Example 7\n28080 Example City\nSpain", "name_address"),
+    ("Example Taxpayer\nCalle Example 7\n28080 Example City, Spain", "name_address"),
+    ("Example Taxpayer\nNIF: X0000000A\nCalle Otra 12\n28001 Madrid, España", "tax_id"),
+    ("Example Taxpayer\nNIF: X0000000A\nCalle Otra 12\n28001 Madrid", "address_conflict"),
     ("Example Taxpayer\nNIF: X0000000A\nCountry: Kazakhstan", "address_conflict"),
     ("Example Taxpayer\nNIF: X0000000A\nKazakhstan\nSpain", "address_conflict"),
+    ("Example Taxpayer\nNIF: X0000000A\nKazakhstan, Spain", "address_conflict"),
+    ("Example Taxpayer\nNIF: X0000000A\n28001 Fake City, Kazakhstan", "address_conflict"),
     ("Example Taxpayer\nForeign City\nKazakhstan", "address_conflict"),
     ("Example Taxpayer\nVAT ID: SYNTH-OTHER-BUYER\nCalle Example 7\n28080 Example City\nSpain", "tax_id_conflict"),
     ("Another Person\nNIF: X0000000A", "name_conflict"),

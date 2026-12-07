@@ -26,11 +26,13 @@ END_BUYER = re.compile(
     r"supplier\b|seller\b|proveedor\b|issued by\b|from\s*:)"
 )
 TAX_ID = re.compile(
-    r"(?i)^(?:(?:tax\s*id|vat(?:\s*(?:id|no\.?|number))?|nif-iva|nif|nie|cif)"
+    r"(?i)^(?:(?:tax\s*id|vat(?:\s*(?:id|no\.?|number))?|nif-iva|nif\s*/\s*(?:cif|nie)|nif|nie|cif|dni)"
     r"\b\s*[:#]?\s*(?P<labelled>.+)|(?P<bare>(?:ES[ -]?)?"
     r"(?:[0-9]{8}[A-Z]|[A-Z][0-9]{7}[0-9A-Z])))$"
 )
 SPAIN = {"es", "esp", "españa", "espana", "spain", "espagne", "spanien"}
+TRAILING_COUNTRY = re.compile(r"^(?P<street>.+?),\s*(?P<country>[^,]+)$")
+SPANISH_POSTAL_CODE = re.compile(r"\b(?:0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3}\b")
 ISSUE_DATE = re.compile(
     r"(?im)^\s*(?:date of issue|invoice date|fecha de (?:emisi[oó]n|factura))"
     r"\s*[:.]?\s*(?P<date>[^\r\n]+)"
@@ -104,12 +106,17 @@ def match_recipient(text: str, profile: Mapping[str, Any]) -> tuple[str, str]:
         if labelled or line.casefold() in SPAIN:
             countries.add((labelled[1] if labelled else line).casefold())
         else:
-            street_lines.append(line)
+            trailing = TRAILING_COUNTRY.fullmatch(line)
+            if trailing and trailing["country"].strip().casefold() in SPAIN:
+                countries.add(trailing["country"].strip().casefold())
+                street_lines.append(trailing["street"].strip())
+            else:
+                street_lines.append(line)
     expected_address = normalize_counterparty_name(profile.get("invoice_billing_address") or "")
     address = normalize_counterparty_name(" ".join(street_lines))
     address_matches = bool(address and address == expected_address)
     visibly_spanish_address = bool(
-        countries and street_lines and re.search(r"\b[0-5][0-9]{4}\b", street_lines[-1])
+        countries and street_lines and SPANISH_POSTAL_CODE.search(street_lines[-1])
     )
     if countries - SPAIN or (address and not address_matches and not visibly_spanish_address):
         return "address_conflict", "The invoice buyer needs a verified Spanish billing address."
