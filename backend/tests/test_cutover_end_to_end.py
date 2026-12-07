@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from pypdf import PdfWriter
 
+from autonomo_test_support.review_confirm import write_buyer_invoice
 from autonomo_taxes.cli import main
 from autonomo_taxes.ledger_db import initialize, open as open_ledger_db
 from autonomo_taxes.offboarding import build_offboarding_manifest_document
@@ -135,7 +136,7 @@ def _ready_cutover_fixture(
     database = root / "ledger.sqlite"
     archive_root = root / "evidence"
     supplier_evidence = root / "supplier-factura.pdf"
-    supplier_evidence.write_bytes(b"immutable supplier factura")
+    write_buyer_invoice(supplier_evidence)
     supplier_digest = hashlib.sha256(supplier_evidence.read_bytes()).hexdigest()
 
     with initialize(database) as db:

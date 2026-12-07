@@ -186,6 +186,8 @@ class QueryService:
                         t.transaction_date,
                         t.created_at,
                         t.booking_date,
+                        t.correction_of_transaction_id,
+                        original_period.period_key AS original_period_key,
                         t.description,
                         t.lifecycle_status,
                         t.row_version,
@@ -206,6 +208,8 @@ class QueryService:
                         c.country_code AS counterparty_country_code
                     FROM transactions t
                     JOIN periods p ON p.period_id = t.period_id
+                    LEFT JOIN transactions original ON original.transaction_id = t.correction_of_transaction_id
+                    LEFT JOIN periods original_period ON original_period.period_id = original.period_id
                     LEFT JOIN documents d ON d.document_id = t.document_id
                     LEFT JOIN counterparties c ON c.counterparty_id = t.counterparty_id
                     WHERE t.transaction_id = ?
@@ -258,6 +262,9 @@ class QueryService:
                 "entry_type": row["entry_type"],
                 "transaction_date": row["transaction_date"],
                 "booking_date": row["booking_date"],
+                "created_at": row["created_at"],
+                "correction_of_transaction_id": row["correction_of_transaction_id"],
+                "original_period_key": row["original_period_key"],
                 "description": row["description"],
                 "lifecycle_status": row["lifecycle_status"],
                 "row_version": row["row_version"],

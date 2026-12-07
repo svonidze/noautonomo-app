@@ -7,7 +7,7 @@ import pytest
 
 from autonomo_taxes import government_cases as cases
 from autonomo_taxes import government_correspondence as mail
-from autonomo_taxes.ledger_db import LedgerDB, StaleRowVersionError
+from autonomo_taxes.ledger_db import LATEST_SCHEMA_VERSION, LedgerDB, StaleRowVersionError
 from autonomo_taxes.cli import main
 
 
@@ -56,7 +56,7 @@ def test_populated_migration_preserves_cases_actions_and_events(tmp_path):
         case_id = old.connection.execute("SELECT count(*) FROM aeat_cases").fetchone()[
             0
         ]
-        # The schema-32 writer is emulated, since current writers require schema 33.
+        # The schema-32 writer is emulated, since current writers require the latest schema.
         old.connection.execute(
             "INSERT INTO aeat_cases (aeat_case_id,authority_code,title,procedure_kind,opened_at,current_status,created_at,updated_at,work_state,subject) VALUES ('TEST-CASE','TGSS','Synthetic','other','2032-01-01T00:00:00Z','rejected','2032-01-01','2032-01-01','action_required','Synthetic')"
         )
@@ -69,7 +69,7 @@ def test_populated_migration_preserves_cases_actions_and_events(tmp_path):
         assert detail["decision_outcome"] == "rejected"
         assert detail["actions"][0]["action_id"] == "TEST-ACTION"
         assert not migrated.connection.execute("PRAGMA foreign_key_check").fetchall()
-        assert migrated.connection.execute("PRAGMA user_version").fetchone()[0] == 33
+        assert migrated.connection.execute("PRAGMA user_version").fetchone()[0] == LATEST_SCHEMA_VERSION
 
 
 def test_new_authority_optional_reference_and_parent_cycles(db):
@@ -304,7 +304,7 @@ def test_historical_schema29_annual_branch_upgrades_without_losing_rows(tmp_path
         }
         assert "receipt_registrations" not in tables_before
     with LedgerDB.open(path, apply_migrations=True) as db:
-        assert db.connection.execute("PRAGMA user_version").fetchone()[0] == 33
+        assert db.connection.execute("PRAGMA user_version").fetchone()[0] == LATEST_SCHEMA_VERSION
         assert db.connection.execute(
             "SELECT name FROM sqlite_master WHERE name='receipt_registrations'"
         ).fetchone()

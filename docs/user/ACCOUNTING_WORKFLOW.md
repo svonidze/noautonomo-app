@@ -66,6 +66,18 @@ or altered originals, closed/future periods, unresolved unrelated blockers and
 unreviewed tax/FX decisions remain blocking. The application cannot make an
 incomplete period ready by silently resolving its other issues.
 
+Incoming supplier invoices require a recipient check before approval or posting.
+The recipient's Spanish NIF must match the taxpayer profile, or the full name
+and Spanish billing address must both match. Conflicting recipient details or
+an unreadable buyer section keep the invoice in review. Manual classification,
+including F6, does not clear a recipient mismatch. The same check applies when
+posting from the command line.
+
+To enable address matching, the operator can set `invoice_billing_address` with
+`profile set --input` using the existing taxpayer profile and its current row
+version. Use the confirmed street, postal code and locality, keeping the
+country in the separate residency field.
+
 ### Prepaid subscriptions across quarters
 
 For IRPF under accrual accounting (*devengo*), the subscription cost belongs to

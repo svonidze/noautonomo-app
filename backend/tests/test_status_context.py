@@ -1,4 +1,5 @@
 from autonomo_test_support.paths import REPO_ROOT
+import hashlib
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from autonomo_taxes import status_context
+from autonomo_test_support.review_confirm import write_buyer_invoice
 from autonomo_taxes.ledger_db import LedgerDB
 from autonomo_taxes.local_web import (
     LocalAccountingApp,
@@ -36,6 +38,9 @@ def context_app(tmp_path, monkeypatch):
             display_name="Synthetic Equipment Supplier",
             external_key="synthetic-supplier",
         )
+        invoice = tmp_path / "source.pdf"
+        write_buyer_invoice(invoice)
+        db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer")
         doc = db.upsert_document(
             document_type="expense_invoice",
             document_number="SYN-DEVICE-001",
@@ -44,7 +49,11 @@ def context_app(tmp_path, monkeypatch):
             total_minor=121000,
             counterparty_id=cp["counterparty_id"],
             lifecycle_status="approved",
-            source_hash="synthetic-document",
+            source_hash=hashlib.sha256(invoice.read_bytes()).hexdigest(),
+        )
+        doc = db.set_document_storage(
+            doc["document_id"], source_path=str(invoice), mime_type="application/pdf",
+            expected_row_version=doc["row_version"],
         )
         tx = db.add_transaction(
             external_key="synthetic-acquisition",

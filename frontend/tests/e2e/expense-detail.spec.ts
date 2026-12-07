@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 const ID = '11111111-1111-4111-8111-111111111111';
+const ORIGINAL = '33333333-3333-4333-8333-333333333333';
 const DETAIL = `/expenses/${ID}?period=2026-Q3&returnTo=%2Fexpenses%3Fperiod%3D2026-Q3%26q%3DSynthetic`;
 function fixture(pending = false) {
   return {
@@ -12,12 +13,17 @@ function fixture(pending = false) {
       amount_original_minor: 12345,
       amount_eur_minor: 11000,
       transaction_date: '2026-04-01',
+      booking_date: '2026-04-02',
+      created_at: '2026-04-03T11:00:00Z',
+      correction_of_transaction_id: ORIGINAL,
+      original_period_key: '2026-Q1',
       description: 'Synthetic <source>',
     },
     period: { period_key: '2026-Q2' },
     document: {
       document_id: '22222222-2222-4222-8222-222222222222',
       document_number: 'SYN-EXPENSE',
+      issued_on: '2026-03-30',
     },
     workflow_follow_up: { follow_up_pending: pending },
     fx_rate: {
@@ -72,6 +78,15 @@ test('Vue expense uses authoritative period, preserves notes and values, and ret
     'Expense · Spain',
     'Adjustment · Spain',
   ]);
+  const facts = page.locator('.review-facts-list').first();
+  await expect(facts).toContainText('Invoice issue date');
+  await expect(facts).toContainText('Recognition date');
+  await expect(facts).toContainText('Booked on');
+  await expect(facts).toContainText('Record created');
+  await expect(page.getByRole('link', { name: 'Original expense' })).toHaveAttribute(
+    'href',
+    `/expenses/${ORIGINAL}?period=2026-Q1`,
+  );
   await expect(page.locator('.expense-detail')).toContainText('123.45 USD');
   await expect(page.locator('.expense-detail')).toContainText('€110.00');
   const detailRate = page.locator('.expense-detail .fx-rate-button');
