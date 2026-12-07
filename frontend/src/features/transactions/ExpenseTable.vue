@@ -26,7 +26,7 @@ const headers = computed(() =>
         t('expense.quarterAmount'),
       ]
     : [
-        t('expense.recognitionDate'),
+        t('expense.invoiceAndRecognition'),
         t('transactions.counterpartyDocument'),
         t('transactions.status'),
         t('expense.amount'),
@@ -64,12 +64,12 @@ const matched = (row: TransactionRow) => row.asset_match_count === 1 && row.asse
         >
           <td v-if="!amortization" role="cell" :data-label="headers[0]">
             <div>
-              {{ date(row.transaction_date)
-              }}<small
-                v-if="row.document_issued_on && row.document_issued_on !== row.transaction_date"
-                class="expense-note"
-                >{{ t('expense.sourceDate', { date: date(row.document_issued_on) }) }}</small
-              >
+              <div v-if="row.document_issued_on">
+                {{ t('expense.sourceDate', { date: date(row.document_issued_on) }) }}
+              </div>
+              <small :class="{ 'expense-note': row.document_issued_on }">{{
+                t('expense.recognizedOn', { date: date(row.transaction_date) })
+              }}</small>
             </div>
           </td>
           <td role="cell" :data-label="headers[amortization ? 0 : 1]" class="expense-primary">

@@ -218,3 +218,18 @@ def test_expense_http_endpoint_is_session_protected_and_validates_paging(tmp_pat
 
 
 pytestmark = pytest.mark.web
+
+
+
+def test_void_expense_is_excluded_before_search_and_pagination():
+    from datetime import date
+    from autonomo_taxes.expense_view import expense_page
+
+    result = expense_page(
+        [{"lifecycle_status": "void", "expense_kind": "purchase", "document_number": "VOID-1"}],
+        period="2026-Q3", today=date(2026, 9, 15), query="VOID-1", offset=0, limit=1,
+    )
+    assert result["rows"] == []
+    assert result["matching_count"] == 0
+    assert result["period_counts"]["purchase"] == 0
+    assert result["summary"]["purchase"]["reviewed_total"]["amount_eur"] == "0.00"

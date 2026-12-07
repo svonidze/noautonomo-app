@@ -940,7 +940,7 @@ def test_expense_intake_persists_parsed_total_and_number(
             kind="expense_invoice",
             mime_type="application/pdf",
             extraction_method="pdf_text",
-            extracted_text="parsed fixture",
+            extracted_text="Invoice date: 2026-07-13",
             status="extracted",
             structural_errors=(),
         ),

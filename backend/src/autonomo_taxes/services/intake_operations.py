@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 import hashlib
 from pathlib import Path
+from ..incoming_invoice import expense_issue_date
 from ..intake import archive_evidence, inspect_document
 from ..intake_bundle import extract_invoice_amounts, extract_invoice_number, review_requirements
 from ..ledger_db import LedgerDbError, open as open_ledger_db
@@ -94,6 +95,11 @@ def _ingest_document(args: IntakeRequest) -> dict[str, Any]:
         if suggestion is not None and suggestion.date is not None
         else parse_any_date(result.extracted_text)
     )
+    if args.kind == "expense_invoice":
+        printed_date = expense_issue_date(result.extracted_text)
+        parsed_date = printed_date or (suggestion.date if suggestion and not suggestion.review_required else None)
+        if printed_date and args.issued_on and args.issued_on != printed_date.isoformat():
+            raise ValueError("The supplied issue date differs from the invoice issue date")
     issued_on = args.issued_on or (parsed_date.isoformat() if parsed_date is not None else None)
     if issued_on is None:
         raise ValueError("--issued-on is required when the document parser cannot identify a date")
