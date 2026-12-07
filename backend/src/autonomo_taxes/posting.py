@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .fx_policy import XOLO_RECORDED_PRODUCTION_THROUGH
+from .fx_projection import effective_transaction_original, load_fx_rate_details
 from .intake import (
     ExpenseInboxCleanupCandidate,
     InboxCleanupError,
@@ -42,6 +43,9 @@ class PostingEvaluation:
     description: str
     amount_minor: int
     currency: str
+    amount_original_minor: int | None
+    original_currency: str
+    fx_rate_id: str | None
     document_id: str | None
     effective_amount_eur_minor: int | None
     effective_amount_eur_formula: str
@@ -104,6 +108,10 @@ def build_posting_preview(
         for transaction in db.list_transactions(period_key=period_key)
         if transaction["lifecycle_status"] in REVIEW_LIST_TRANSACTION_STATUSES
     ]
+    fx_details = load_fx_rate_details(
+        db.connection,
+        [(item.transaction_id, item.fx_rate_id) for item in items],
+    )
     serialized = [
         _posting_preview_item(
             item,
@@ -115,6 +123,7 @@ def build_posting_preview(
             ),
             inbox_root=inbox_root,
             archive_root=archive_root,
+            fx_rate=fx_details.get(item.transaction_id),
         )
         for item in items
     ]
@@ -333,6 +342,7 @@ def evaluate_transaction_posting(
             )
 
     posting_date_reached = transaction_date <= effective_today
+    original_minor, effective_original_currency = effective_transaction_original(transaction)
     return PostingEvaluation(
         review_id=f"transaction:{transaction_id}",
         kind="transaction",
@@ -346,6 +356,13 @@ def evaluate_transaction_posting(
         description=str(transaction["description"]),
         amount_minor=int(transaction["amount_minor"]),
         currency=str(transaction["currency"]),
+        amount_original_minor=original_minor,
+        original_currency=effective_original_currency,
+        fx_rate_id=(
+            str(transaction["fx_rate_id"])
+            if transaction.get("fx_rate_id") is not None
+            else None
+        ),
         document_id=str(document_id) if document_id is not None else None,
         effective_amount_eur_minor=effective_amount_eur_minor,
         effective_amount_eur_formula=effective_amount_eur_formula,
@@ -568,6 +585,7 @@ def _posting_preview_item(
     *,
     inbox_root: Path | None,
     archive_root: Path | None,
+    fx_rate: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     cleanup_blocker = (
         {
@@ -610,6 +628,14 @@ def _posting_preview_item(
         "description": evaluation.description,
         "amount_minor": evaluation.amount_minor,
         "currency": evaluation.currency,
+        "amount_original_minor": evaluation.amount_original_minor,
+        "original_currency": evaluation.original_currency,
+        "amount_original": (
+            None
+            if evaluation.amount_original_minor is None
+            else _eur_string(evaluation.amount_original_minor)
+        ),
+        "fx_rate": fx_rate,
         "document_id": evaluation.document_id,
         "effective_amount_eur_minor": evaluation.effective_amount_eur_minor,
         "effective_amount_eur_formula": evaluation.effective_amount_eur_formula,

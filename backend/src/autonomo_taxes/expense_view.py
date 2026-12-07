@@ -93,7 +93,10 @@ def _amount_minor(row: dict[str, Any]) -> int | None:
         return row["deductible_irpf_minor"]
     if row["amount_eur_minor"] is not None:
         return row["amount_eur_minor"]
-    return row["amount_minor"] if row["currency"] == "EUR" else None
+    effective_currency = str(
+        row.get("original_currency") or row.get("currency") or ""
+    ).strip().upper()
+    return row["amount_minor"] if effective_currency == "EUR" else None
 
 
 def expense_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
