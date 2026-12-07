@@ -15,6 +15,8 @@ from autonomo_taxes.ledger_db import initialize, open as open_ledger_db
 from autonomo_taxes.review_packet import ReviewPacketError, prepare_review_work_item
 
 
+from autonomo_test_support.review_confirm import write_buyer_invoice
+
 def _period_key(value: date) -> str:
     return f"{value.year}-Q{((value.month - 1) // 3) + 1}"
 
@@ -27,16 +29,19 @@ def _invoice_fixture(
     country_code: str = "ES",
     transaction_date: str | None = None,
     display_name: str | None = None,
+    buyer_details: tuple[str, ...] = ("NIF: X0000000A",),
 ) -> dict[str, object]:
     database = tmp_path / "ledger.sqlite"
     source = tmp_path / "private" / "supplier-invoice.pdf"
     source.parent.mkdir(parents=True)
-    source.write_bytes(b"immutable invoice fixture")
+    write_buyer_invoice(source, details=buyer_details)
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     tax_date = transaction_date or date.today().isoformat()
     period = _period_key(date.fromisoformat(tax_date))
     original_minor = 12100 if entry_type == "expense" else 50000
     with initialize(database) as db:
+        if entry_type == "expense":
+            db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer", source_hash="modelo-036-hash")
         counterparty = db.upsert_counterparty(
             external_key="review-packet-counterparty",
             display_name=display_name
@@ -923,3 +928,31 @@ def test_reapplying_committed_packet_is_stale(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
     with pytest.raises(ReviewPacketError, match="stale"):
         main(command)
+
+
+
+def test_foreign_buyer_is_blocked_by_review_and_direct_approval(tmp_path):
+    from autonomo_taxes.ledger_db import LifecycleError, open as open_db
+    from autonomo_taxes.review_packet import apply_review_packet, prepare_review_packet
+
+    fixture = _invoice_fixture(
+        tmp_path, buyer_details=("NIF: X0000000A", "Country: Example Foreign Country"),
+    )
+    tx_id = fixture["transaction_id"]
+    with open_db(fixture["database"]) as db:
+        packet = prepare_review_packet(db, f"transaction:{tx_id}")
+        _approve_expense(packet)
+        with pytest.raises(ReviewPacketError, match="verified Spanish billing address"):
+            apply_review_packet(db, packet)
+        row = db.connection.execute(
+            "SELECT lifecycle_status, row_version FROM transactions WHERE transaction_id = ?", (tx_id,),
+        ).fetchone()
+        assert row["lifecycle_status"] == "needs_review"
+        doc = db.connection.execute("SELECT document_id, row_version FROM documents").fetchone()
+        with pytest.raises(LifecycleError, match="verified Spanish billing address"):
+            db.transition_document(
+                doc["document_id"], lifecycle_status="approved", expected_row_version=doc["row_version"],
+            )
+        with pytest.raises(LifecycleError, match="verified Spanish billing address"):
+            db.transition_transaction(tx_id, lifecycle_status="approved", expected_row_version=row["row_version"])
+        assert db.connection.execute("SELECT COUNT(*) FROM invoice_recipient_checks").fetchone()[0] == 0

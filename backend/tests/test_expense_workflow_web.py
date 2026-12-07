@@ -79,8 +79,8 @@ def test_corrected_period_cleans_only_the_original_inbox_file(tmp_path,monkeypat
     with open_db(config.database) as db:
         document=dict(db.connection.execute('SELECT * FROM documents').fetchone())
         original=Path(document['source_path']).read_bytes()
-        source=config.inbox_root/fixture['period']/'expense_invoice'/'synthetic.txt'
-        archive=config.archive_root/fixture['period']/'expense_invoice'/'synthetic.txt'
+        source=config.inbox_root/fixture['period']/'expense_invoice'/'synthetic.pdf'
+        archive=config.archive_root/fixture['period']/'expense_invoice'/'synthetic.pdf'
         for path in (source,archive):path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(original)
         batch=db.add_import_batch(source_name=str(source),source_hash=document['source_hash'],batch_key='synthetic-intake')
         db.connection.execute('UPDATE documents SET import_batch_id=?,source_path=? WHERE document_id=?',(batch['import_batch_id'],str(archive),fixture['document_id']));db.connection.commit()

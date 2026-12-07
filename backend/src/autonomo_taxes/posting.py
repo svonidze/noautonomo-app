@@ -315,6 +315,20 @@ def evaluate_transaction_posting(
             )
         )
 
+    if lifecycle_status == "approved":
+        from .incoming_invoice import check_recipient
+
+        recipient = check_recipient(db.connection, transaction, use_receipt=True)
+        if not recipient.allowed:
+            blockers.append(
+                PostingBlocker(
+                    code="invoice_recipient_" + recipient.code,
+                    message=recipient.message,
+                    subject_table="documents",
+                    subject_id=str(document_id),
+                )
+            )
+
     if blocking_issues:
         for issue in blocking_issues:
             blockers.append(

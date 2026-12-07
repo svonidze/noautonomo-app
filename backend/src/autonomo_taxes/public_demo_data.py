@@ -80,7 +80,10 @@ def _create_document(db: LedgerDB, *, key, party, kind,
 
 
 def _seed_ledger(db: LedgerDB, work_root: Path, reta_table: bytes) -> None:
-    profile = db.upsert_taxpayer_profile(tax_id="DEMO-NOT-A-TAX-ID", full_name="Marina Example (demo)")
+    profile = db.upsert_taxpayer_profile(
+        tax_id="DEMO-NOT-A-TAX-ID", full_name="Marina Example (demo)",
+        invoice_billing_address="Calle Example 5 28080 Example City",
+    )
     activity = db.upsert_business_activity(taxpayer_profile_id=profile["taxpayer_profile_id"],
         activity_key="demo-development", aeat_activity_code="A", aeat_activity_type="05", iae_section="2",
         iae_group_epigraph="763", description="Software development", starts_on="2026-01-01",
@@ -125,6 +128,24 @@ def _seed_ledger(db: LedgerDB, work_root: Path, reta_table: bytes) -> None:
         transaction(f"{month}-reta", month, 28, "expense", "Demo Social Security", "Social security contribution", 32000, rate=0, concept="G45")
     # Native reviewed equipment workflow: schedule and recognition amounts come from the engine.
     equipment = transaction("laptop", 1, 15, "expense", "Demo Equipment Store", "Professional laptop", 180000, status="needs_review", concept="G03")
+    equipment_source = work_root / "equipment-example.pdf"
+    _write_example_pdf(equipment_source, rb"""BT
+/F1 12 Tf 50 780 Td 16 TL
+(Bill to) Tj T*
+(Marina Example \(demo\)) Tj T*
+(Calle Example 5) Tj T*
+(28080 Example City) Tj T*
+(Spain) Tj T*
+(Description) Tj
+ET
+""", title="Synthetic equipment evidence")
+    source_hash = digest(equipment_source.read_bytes())
+    # The read-only demo later serves its shared explanatory PDF for every document.
+    db.connection.execute(
+        "UPDATE documents SET source_path = ?, source_hash = ? WHERE document_id = ?",
+        (str(equipment_source), source_hash, equipment["document_id"]),
+    )
+    db.connection.commit()
     draft = expense_workflow.get_draft(db, equipment["transaction_id"])
     payload = deepcopy(draft["payload"])
     payload["decision"].update(outcome="approve", reason="Reviewed example business expense", business_purpose="Used exclusively for the example professional activity",
@@ -213,6 +234,24 @@ def _attach_shared_pdf(db: LedgerDB, document_path: Path) -> None:
     db.connection.commit()
 
 
+def _write_example_pdf(path: Path, pdf_data: bytes, *, title: str) -> None:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=595, height=842)
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({NameObject("/F1"): DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        })}),
+    })
+    content = DecodedStreamObject()
+    content.set_data(pdf_data)
+    page.replace_contents(content)
+    writer.add_metadata({"/Title": title})
+    with path.open("xb") as stream:
+        writer.write(stream)
+
+
 def prepare_demo(root: Path, *, reference_root: Path = Path("/app/reference")) -> dict:
     """Initialize a new release directory once. Existing output is never overwritten."""
     root = Path(root)
@@ -234,17 +273,7 @@ def prepare_demo(root: Path, *, reference_root: Path = Path("/app/reference")) -
     with marker.open("x"):
         pass
     document_path = root / DOCUMENT_NAME
-    writer = PdfWriter()
-    page = writer.add_blank_page(width=595, height=842)
-    page[NameObject("/Resources")] = DictionaryObject({
-        NameObject("/Font"): DictionaryObject({NameObject("/F1"): DictionaryObject({
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        })}),
-    })
-    content = DecodedStreamObject()
-    content.set_data(b"""BT
+    _write_example_pdf(document_path, b"""BT
 /F1 22 Tf 72 754 Td
 (NoAutonomo.ai demo document) Tj
 /F1 11 Tf 0 -34 Td 18 TL
@@ -255,11 +284,7 @@ def prepare_demo(root: Path, *, reference_root: Path = Path("/app/reference")) -
 (Use it to try opening, previewing and downloading a document.) Tj T*
 (Viewing this file does not change any accounting or tax records.) Tj
 ET
-""")
-    page.replace_contents(content)
-    writer.add_metadata({"/Title": "Demo document"})
-    with document_path.open("xb") as stream:
-        writer.write(stream)
+""", title="Demo document")
     with tempfile.TemporaryDirectory(prefix=".seed-", dir=root) as work, _seed_identity():
         with LedgerDB.initialize(root / DATABASE_NAME) as db:
             db.connection.execute("PRAGMA journal_mode=DELETE")

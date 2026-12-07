@@ -1,4 +1,5 @@
 from __future__ import annotations
+from autonomo_test_support.review_confirm import write_buyer_invoice
 from autonomo_taxes.services import posting_operations
 
 from hashlib import sha256
@@ -270,12 +271,13 @@ def _seed_intake_transaction(
     archive = archive_root / period_key / document_type / "digest-invoice.pdf"
     source.parent.mkdir(parents=True, exist_ok=True)
     archive.parent.mkdir(parents=True, exist_ok=True)
-    content = b"immutable invoice"
-    source.write_bytes(content)
+    write_buyer_invoice(source)
+    content = source.read_bytes()
     archive.write_bytes(content)
     digest = sha256(content).hexdigest()
 
     with initialize(database) as db:
+        db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer")
         batch = db.add_import_batch(
             source_name=str(source.resolve()),
             source_hash=digest,
