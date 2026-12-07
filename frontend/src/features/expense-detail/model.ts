@@ -1,7 +1,9 @@
 import type { ViewServices } from '../../vue/services.ts';
+import type { FxRateDetail } from '../../core/fx.ts';
 import type { TaxAttribution } from '../review/tax-attribution-model.ts';
 export interface TransactionDetail {
   tax_attribution?: TaxAttribution | null;
+  fx_rate?: FxRateDetail | null;
   transaction: {
     transaction_id: string;
     entry_type: string;

@@ -1,5 +1,6 @@
 {
   "transactions.amount": "Amount",
+  "transactions.amountEur": "Amount (EUR)",
   "transactions.counterpartyDocument": "Counterparty / document",
   "transactions.date": "Date",
   "transactions.incomeEmpty": "No income in this quarter yet. Add an invoice with the “Add document” button.",
@@ -7,6 +8,7 @@
   "transactions.jurisdictions.ES": "Spain",
   "transactions.noCounterparty": "No counterparty",
   "transactions.noMatches": "Nothing matches your search.",
+  "transactions.originalAmount": "Original amount",
   "transactions.periodTitle": "Transactions for {period}",
   "transactions.search": "Search by counterparty or number",
   "transactions.status": "Status",

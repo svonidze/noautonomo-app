@@ -2,7 +2,9 @@
 import { onMounted } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { helpAdapter } from '../../vue/help.ts';
-import { codeLabel, eur, formatDateText } from '../../core/format.ts';
+import { codeLabel, formatDateText } from '../../core/format.ts';
+import AmountEurCell from '../../components/AmountEurCell.vue';
+import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import TermHelp from '../../components/TermHelp.vue';
 import { helpContext } from './normalize.ts';
@@ -49,7 +51,8 @@ const explanation = (row: PostingItem) => {
             <th>{{ t('transactions.date') }}</th>
             <th>{{ t('transactions.counterpartyDocument') }}</th>
             <th>{{ t('transactions.status') }} <TermHelp term="posting" /></th>
-            <th>{{ t('transactions.amount') }}</th>
+            <th>{{ t('transactions.originalAmount') }}</th>
+            <th>{{ t('transactions.amountEur') }}</th>
             <th>{{ t('review.postingResultMessage') }}</th>
           </tr>
         </thead>
@@ -73,11 +76,21 @@ const explanation = (row: PostingItem) => {
             <td :data-label="t('transactions.status')">
               <StatusCell :context="helpContext(row, actions?.get(row.transactionId))" />
             </td>
-            <td class="amount" :data-label="t('transactions.amount')">
-              <template v-if="row.amountEur">{{ eur(row.amountEur, locale) }}</template
-              ><template v-else
-                >—<small class="value-detail">{{ t('review.noEurAmount') }}</small></template
-              >
+            <td class="amount" :data-label="t('transactions.originalAmount')">
+              <AmountOriginalCell
+                :amount-original="row.amountOriginal"
+                :amount-eur="row.amountEur"
+                :currency="row.originalCurrency"
+              />
+            </td>
+            <td class="amount" :data-label="t('transactions.amountEur')">
+              <AmountEurCell
+                :amount-eur="row.amountEur"
+                :amount-original="row.amountOriginal"
+                :currency="row.originalCurrency"
+                :fx-rate="row.fxRate"
+                missing-hint="posting"
+              />
             </td>
             <td class="posting-result-message" :data-label="t('review.postingResultMessage')">
               {{ explanation(row) }}

@@ -1,6 +1,7 @@
 import type { HelpContext } from '../../vue/help.ts';
 import type { ViewServices } from '../../vue/services.ts';
 import type { UiMessage } from '../../core/i18n.ts';
+import type { FxRateDetail } from '../../core/fx.ts';
 import type { TransactionRow, Amount } from '../transactions/model.ts';
 export type ReviewTab = 'queue' | 'posting' | 'documents';
 export interface PostingItem {
@@ -11,6 +12,9 @@ export interface PostingItem {
   entryType: string;
   description: string;
   amountEur: string;
+  amountOriginal: string;
+  originalCurrency: string;
+  fxRate: FxRateDetail | null;
   rowStatus: string;
   previewBucket: string | null;
   postingDeferredUntil: string | null;
@@ -59,6 +63,8 @@ export interface ReviewDocument {
   document_type: string;
   lifecycle_status: string;
   ui_context: HelpContext;
+  currency?: string;
+  total_original?: Amount;
   total_eur?: Amount;
   source_available: boolean;
 }

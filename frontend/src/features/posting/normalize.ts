@@ -1,4 +1,5 @@
 import { formatMessage, messageIds } from '../../core/i18n.ts';
+import type { FxRateDetail } from '../../core/fx.ts';
 import type { PostingItem, PostingPreview, PostingResult, PostingSummary } from './model.ts';
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -42,6 +43,13 @@ export function item(value: unknown): PostingItem {
   const minor = [raw.effective_amount_eur_minor, detail.effective_amount_eur_minor].find((value) =>
     Number.isInteger(value),
   ) as number | undefined;
+  const originalMinor = [
+    raw.amount_original_minor,
+    detail.amount_original_minor,
+    raw.amount_minor,
+    detail.amount_minor,
+  ].find((value) => Number.isInteger(value)) as number | undefined;
+  const fxSource = (raw.fx_rate ?? detail.fx_rate) as FxRateDetail | null | undefined;
   const messages = unique([...reasons(detail), ...reasons(raw)]),
     reasonCode = text(raw.reason_code || detail.reason_code);
   return {
@@ -59,6 +67,16 @@ export function item(value: unknown): PostingItem {
           ? ''
           : String(minor / 100)
         : String(raw.amount_eur ?? detail.amount_eur).trim(),
+    amountOriginal:
+      raw.amount_original == null && detail.amount_original == null
+        ? originalMinor == null
+          ? ''
+          : (originalMinor / 100).toFixed(2)
+        : String(raw.amount_original ?? detail.amount_original).trim(),
+    originalCurrency: text(
+      raw.original_currency || detail.original_currency || raw.currency || detail.currency,
+    ).toUpperCase(),
+    fxRate: fxSource && typeof fxSource === 'object' ? fxSource : null,
     rowStatus: text(
       raw.outcome ||
         raw.status ||
@@ -171,6 +189,9 @@ export function result(value: unknown, ready: PostingItem[]): PostingResult {
             entryType: row.entryType || fallback?.entryType || '',
             description: row.description || fallback?.description || '',
             amountEur: row.amountEur || fallback?.amountEur || '',
+            amountOriginal: row.amountOriginal || fallback?.amountOriginal || '',
+            originalCurrency: row.originalCurrency || fallback?.originalCurrency || '',
+            fxRate: row.fxRate || fallback?.fxRate || null,
             rowStatus: row.rowStatus || String(raw.status || 'unknown'),
           };
         })

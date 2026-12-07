@@ -2,6 +2,9 @@
 import { type ViewServices, documentHref } from '../../vue/services.ts';
 import { useLocale } from '../../vue/locale.ts';
 import { eur, formatDateText, formatPeriod } from '../../core/format.ts';
+import { effectiveCurrency } from '../../core/fx.ts';
+import AmountEurCell from '../../components/AmountEurCell.vue';
+import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import TermHelp from '../../components/TermHelp.vue';
 import DocumentLabel from '../transactions/DocumentLabel.vue';
@@ -33,7 +36,8 @@ const sourceUrl = () => `/dashboard?period=${encodeURIComponent(props.period)}`;
           <th>{{ t('transactions.date') }}</th>
           <th>{{ t('transactions.counterpartyDocument') }}</th>
           <th>{{ t('transactions.status') }} <TermHelp term="posting" /></th>
-          <th>{{ t('transactions.amount') }}</th>
+          <th>{{ t('transactions.originalAmount') }}</th>
+          <th>{{ t('transactions.amountEur') }}</th>
           <th>{{ t('transactions.irpfDeduction') }} <TermHelp term="IRPF" /></th>
           <th>IVA <TermHelp term="IVA" /></th>
           <th>
@@ -107,15 +111,24 @@ const sourceUrl = () => `/dashboard?period=${encodeURIComponent(props.period)}`;
               }}</small></template
             >
           </td>
-          <td class="amount" :data-label="t('transactions.amount')">
-            <template v-if="row.expense_kind === 'amortization'"
-              >{{ eur(row.deductible_irpf_eur, locale)
-              }}<small class="expense-note">{{ t('expense.quarterAmount') }}</small></template
-            ><template v-else>{{
-              row.amount_eur
-                ? eur(row.amount_eur, locale)
-                : `${row.amount_original || '—'} ${row.currency || ''}`
-            }}</template>
+          <td class="amount" :data-label="t('transactions.originalAmount')">
+            <AmountOriginalCell
+              :amount-original="row.amount_original"
+              :amount-eur="row.amount_eur"
+              :currency="effectiveCurrency(row)"
+              :amortization="row.expense_kind === 'amortization'"
+            />
+          </td>
+          <td class="amount" :data-label="t('transactions.amountEur')">
+            <AmountEurCell
+              :amount-eur="row.amount_eur"
+              :amount-original="row.amount_original"
+              :currency="effectiveCurrency(row)"
+              :fx-rate="row.fx_rate"
+              :amortization="row.expense_kind === 'amortization'"
+              :amortization-amount-eur="row.deductible_irpf_eur"
+              missing-hint="expense"
+            />
           </td>
           <td class="amount" :data-label="t('transactions.irpfDeduction')">
             {{
@@ -188,7 +201,7 @@ const sourceUrl = () => `/dashboard?period=${encodeURIComponent(props.period)}`;
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td colspan="7">
+          <td colspan="8">
             <div class="empty-state">{{ t('dashboard.recentEmpty') }}</div>
           </td>
         </tr>

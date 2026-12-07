@@ -2,6 +2,9 @@
 import { type ViewServices, documentHref } from '../../vue/services.ts';
 import { useLocale } from '../../vue/locale.ts';
 import { eur, formatDateText, formatPeriod } from '../../core/format.ts';
+import { effectiveCurrency } from '../../core/fx.ts';
+import AmountEurCell from '../../components/AmountEurCell.vue';
+import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import TermHelp from '../../components/TermHelp.vue';
 import { copyable, type TransactionRow } from './model.ts';
@@ -28,7 +31,8 @@ const minor = (value: number | null | undefined) =>
           <th>{{ t('transactions.date') }}</th>
           <th>{{ t('transactions.counterpartyDocument') }}</th>
           <th>{{ t('transactions.status') }} <TermHelp term="posting" /></th>
-          <th>{{ t('transactions.amount') }}</th>
+          <th>{{ t('transactions.originalAmount') }}</th>
+          <th>{{ t('transactions.amountEur') }}</th>
           <th>{{ t('transactions.irpfDeduction') }} <TermHelp term="IRPF" /></th>
           <th>IVA <TermHelp term="IVA" /></th>
           <th>
@@ -48,12 +52,21 @@ const minor = (value: number | null | undefined) =>
             ><small>{{ row.document_number || row.description || '' }}</small>
           </td>
           <td :data-label="t('transactions.status')"><StatusCell :context="row.ui_context" /></td>
-          <td class="amount" :data-label="t('transactions.amount')">
-            {{
-              row.amount_eur
-                ? eur(row.amount_eur, locale)
-                : `${row.amount_original || '—'} ${row.currency || ''}`
-            }}
+          <td class="amount" :data-label="t('transactions.originalAmount')">
+            <AmountOriginalCell
+              :amount-original="row.amount_original"
+              :amount-eur="row.amount_eur"
+              :currency="effectiveCurrency(row)"
+            />
+          </td>
+          <td class="amount" :data-label="t('transactions.amountEur')">
+            <AmountEurCell
+              :amount-eur="row.amount_eur"
+              :amount-original="row.amount_original"
+              :currency="effectiveCurrency(row)"
+              :fx-rate="row.fx_rate"
+              missing-hint="expense"
+            />
           </td>
           <td class="amount" :data-label="t('transactions.irpfDeduction')">
             {{ minor(row.deductible_irpf_minor) }}
@@ -122,7 +135,7 @@ const minor = (value: number | null | undefined) =>
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td colspan="7">
+          <td colspan="8">
             <div class="empty-state">
               {{ t(query.trim() ? 'transactions.noMatches' : 'transactions.incomeEmpty') }}
             </div>

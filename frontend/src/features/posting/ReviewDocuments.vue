@@ -2,7 +2,8 @@
 import { type ViewServices, documentHref } from '../../vue/services.ts';
 import { computed } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
-import { eur, formatDateText } from '../../core/format.ts';
+import { formatDateText } from '../../core/format.ts';
+import { formatOriginalMoney } from '../../core/fx.ts';
 import { formatMessage, messageIds } from '../../core/i18n.ts';
 import type { HelpContext } from '../../vue/help.ts';
 import StatusCell from '../../components/StatusCell.vue';
@@ -55,7 +56,13 @@ const type = (value: string) => {
             <td :data-label="t('documents.type')">{{ type(row.document_type) }}</td>
             <td :data-label="t('transactions.status')"><StatusCell :context="row.ui_context" /></td>
             <td class="amount" :data-label="t('transactions.amount')">
-              {{ row.total_eur ? eur(row.total_eur, locale) : '—' }}
+              {{
+                formatOriginalMoney(
+                  row.total_original ?? row.total_eur,
+                  row.currency || (row.total_eur != null ? 'EUR' : ''),
+                  locale,
+                )
+              }}
             </td>
             <td :data-label="t('tables.actions')">
               <a

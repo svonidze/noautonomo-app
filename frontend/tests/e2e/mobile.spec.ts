@@ -189,12 +189,19 @@ test('beside the sidebar on a tablet a table reads as labelled cards', async ({ 
   await expect(page.locator('#app')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.nav-toggle')).toBeHidden();
   // Each cell is a block under its own column label, as on a phone.
-  const amount = page.locator('.review-queue-table td.amount').first();
+  const originalAmount = page.locator('.review-queue-table td.amount').nth(0);
+  const eurAmount = page.locator('.review-queue-table td.amount').nth(1);
   expect(
-    await amount.evaluate((cell) => [
+    await originalAmount.evaluate((cell) => [
       getComputedStyle(cell).display,
       getComputedStyle(cell, '::before').content,
     ]),
-  ).toEqual(['block', `"${transactions['transactions.amount']}"`]);
+  ).toEqual(['block', `"${transactions['transactions.originalAmount']}"`]);
+  expect(
+    await eurAmount.evaluate((cell) => [
+      getComputedStyle(cell).display,
+      getComputedStyle(cell, '::before').content,
+    ]),
+  ).toEqual(['block', `"${transactions['transactions.amountEur']}"`]);
   expect(await overflows(page)).toBe(false);
 });

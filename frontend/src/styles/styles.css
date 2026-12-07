@@ -3069,3 +3069,110 @@ textarea {
 
 .correspondence-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .government-cases-page fieldset { min-width: 0; grid-column: 1 / -1; }
+
+/* Original-currency and converted EUR cells with clickable FX rate details. */
+.amount-original-value,
+.fx-numeric {
+  font-variant-numeric: tabular-nums;
+}
+.amount-eur-stack {
+  display: inline-grid;
+  gap: 2px;
+  justify-items: end;
+  min-width: 0;
+}
+.amount-eur-stack .expense-note {
+  margin-top: 2px;
+}
+.fx-rate-note {
+  display: block;
+}
+.fx-rate-button {
+  min-height: 24px;
+  padding: 0;
+  color: var(--accent-dark);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.fx-rate-button:hover {
+  text-decoration-style: solid;
+}
+.fx-details-dialog {
+  width: min(540px, calc(100vw - 24px));
+}
+.fx-details-dialog:modal {
+  overscroll-behavior: contain;
+}
+.fx-details-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.fx-details-content {
+  display: grid;
+  max-height: calc(100vh - 34px);
+  overflow-y: auto;
+}
+.fx-details-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 22px;
+  overflow-wrap: anywhere;
+}
+.fx-conversion-summary {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--surface-muted);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+.fx-conversion-label {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.fx-conversion-summary strong {
+  font-size: 1.05rem;
+}
+.fx-technical-details {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.fx-technical-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 4px 0;
+}
+.fx-technical-details code {
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1008px) {
+  .table-wrap .amount-eur-stack {
+    display: grid;
+    justify-items: start;
+    text-align: left;
+  }
+  .table-wrap .fx-rate-button {
+    text-align: left;
+  }
+}
+@media (max-width: 760px) {
+  .fx-rate-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .fx-rate-button {
+    text-decoration: underline;
+  }
+}

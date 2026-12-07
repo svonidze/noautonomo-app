@@ -228,10 +228,10 @@ test('the posting tab lists ready rows first, marks the row the queue opened and
   // Blocked without a review from the server: the client does not make one up.
   expect(link(UNREVIEWABLE)).toBe(help['help.words.why']);
   // Unknown is not zero: no amount and the reason, while a known amount stays an amount.
-  const unknown = root.querySelector(`#posting-row-${BLOCKED} td.amount`)!;
+  const unknown = root.querySelectorAll(`#posting-row-${BLOCKED} td.amount`)[1]!;
   expect(text(unknown)).toBe(`—${ru['review.noEurAmount']}`);
   expect(text(unknown.querySelector('small'))).toBe(ru['review.noEurAmount']);
-  expect(text(root.querySelector(`#posting-row-${DEFERRED} td.amount`))).toContain('5,00');
+  expect(text(root.querySelectorAll(`#posting-row-${DEFERRED} td.amount`)[1])).toContain('5,00');
   // Archive-transfer counts are technical: folded below the four readiness counts.
   expect(
     root.querySelectorAll('.posting-panel > .posting-summary-grid .posting-stat'),

@@ -1,5 +1,6 @@
 {
   "transactions.amount": "Сумма",
+  "transactions.amountEur": "Сумма в EUR",
   "transactions.counterpartyDocument": "Контрагент / документ",
   "transactions.date": "Дата",
   "transactions.incomeEmpty": "Доходов в этом квартале пока нет. Добавьте счёт кнопкой «Добавить документ».",
@@ -7,6 +8,7 @@
   "transactions.jurisdictions.ES": "Испания",
   "transactions.noCounterparty": "Без контрагента",
   "transactions.noMatches": "По запросу ничего не найдено.",
+  "transactions.originalAmount": "В валюте оригинала",
   "transactions.periodTitle": "Операции за {period}",
   "transactions.search": "Поиск по контрагенту или номеру",
   "transactions.status": "Статус",

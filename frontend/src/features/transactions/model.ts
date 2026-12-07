@@ -1,5 +1,6 @@
 import type { HelpContext } from '../../vue/help.ts';
 import type { ViewServices } from '../../vue/services.ts';
+import type { FxRateDetail } from '../../core/fx.ts';
 export type Amount = number | string | null;
 export interface TransactionRow {
   transaction_id: string;
@@ -16,7 +17,9 @@ export interface TransactionRow {
   document_issued_on?: string;
   amount_eur?: Amount;
   amount_original?: Amount;
+  original_currency?: string;
   currency?: string;
+  fx_rate?: FxRateDetail | null;
   document_amount_eur?: Amount;
   deductible_irpf_eur?: Amount;
   deductible_vat_eur?: Amount;
