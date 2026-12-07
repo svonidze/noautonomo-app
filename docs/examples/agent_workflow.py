@@ -15,6 +15,34 @@ import tempfile
 from uuid import uuid4
 
 
+def write_expense_example(path, *, number, issued_on, amount):
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=595, height=842)
+    name = NameObject
+    page[name("/Resources")] = DictionaryObject({
+        name("/Font"): DictionaryObject({
+            name("/F1"): DictionaryObject({
+                name("/Type"): name("/Font"),
+                name("/Subtype"): name("/Type1"),
+                name("/BaseFont"): name("/Helvetica"),
+            }),
+        }),
+    })
+    content = DecodedStreamObject()
+    lines = (
+        "SYNTHETIC ONLY", f"Invoice number: {number}", f"Invoice date: {issued_on}",
+        "Bill to", "Synthetic Taxpayer", "NIF: TEST-TAX-ID-001",
+        "Description", f"Total: {amount} EUR",
+    )
+    text = "\n".join(f"({line}) Tj T*" for line in lines)
+    content.set_data(f"BT /F1 12 Tf 50 780 Td 16 TL\n{text}\nET".encode("ascii"))
+    page.replace_contents(content)
+    writer.write(path)
+
+
 def walkthrough(root):
     from autonomo_taxes.cli import main
 
@@ -87,8 +115,12 @@ def walkthrough(root):
     period = f"{date.today().year}-Q{(date.today().month - 1)//3 + 1}"
 
     def intake(number, kind, amount):
-        source = root / f"{number}.txt"
-        source.write_text(f"SYNTHETIC ONLY\n{number}\n{today}\nEUR {amount}\n")
+        if kind == "expense_invoice":
+            source = root / f"{number}.pdf"
+            write_expense_example(source, number=number, issued_on=today, amount=amount)
+        else:
+            source = root / f"{number}.txt"
+            source.write_text(f"SYNTHETIC ONLY\n{number}\n{today}\nEUR {amount}\n")
         result = command(
             "intake",
             "local",

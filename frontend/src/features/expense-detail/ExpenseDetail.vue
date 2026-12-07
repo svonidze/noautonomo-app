@@ -3,7 +3,14 @@ import TaxAttributionDetails from '../review/TaxAttributionDetails.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { followSpaLink, documentHref, viewHref } from '../../vue/services.ts';
-import { codeLabel, eur, formatDateText, formatDateTime, formatPeriod, taxCodeLabel } from '../../core/format.ts';
+import {
+  codeLabel,
+  eur,
+  formatDateText,
+  formatDateTime,
+  formatPeriod,
+  taxCodeLabel,
+} from '../../core/format.ts';
 import { ApiError } from '../../core/http.ts';
 import { errorMessage } from '../../core/error-message.ts';
 import { formatMessage, localeTag, messageIds } from '../../core/i18n.ts';
@@ -120,7 +127,9 @@ function backLabel(url: string) {
 }
 const originalExpense = computed(() => {
   const { correction_of_transaction_id: id, original_period_key: period } = tx.value;
-  return id && period ? `/expenses/${encodeURIComponent(id)}?${new URLSearchParams({ period })}` : '';
+  return id && period
+    ? `/expenses/${encodeURIComponent(id)}?${new URLSearchParams({ period })}`
+    : '';
 });
 const facts = computed(() => {
   const value = tx.value,
@@ -195,7 +204,10 @@ const navigate = (event: MouseEvent) => followSpaLink(event, props.context.servi
       >
     </div>
     <template v-else-if="data">
-      <section v-if="tx.lifecycle_status === 'posted' && data.workflow_follow_up?.follow_up_pending" class="panel expense-panel-body">
+      <section
+        v-if="tx.lifecycle_status === 'posted' && data.workflow_follow_up?.follow_up_pending"
+        class="panel expense-panel-body"
+      >
         <p>{{ t('app.inline.postedCalculationRefreshOrInboxCleanupIsPending') }}</p>
         <button
           id="expense-follow-up"
