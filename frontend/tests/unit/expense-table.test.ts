@@ -42,48 +42,62 @@ function mount(overrides: Partial<TransactionRow>, kind: ExpenseKind = 'purchase
     app.unmount();
     root.remove();
   });
-  return root.querySelectorAll('tbody td')[3]!;
+  return Array.from(root.querySelectorAll('tbody td'));
 }
 
 test.each(['en', 'ru'] as const)(
-  'original amounts and FX uncertainty stay distinct in %s',
+  'original amounts, EUR amounts and FX uncertainty stay distinct in %s',
   async (locale) => {
     setLocale(locale);
-    const foreign = mount({});
-    expect(foreign.querySelector('strong')!.textContent).toBe(
-      locale === 'en' ? '43.25 USD' : '43,25 USD',
-    );
-    expect(foreign.textContent).toContain(t('expense.fxUnconfirmed', {}, locale));
-    expect(foreign.textContent).not.toContain(t('expense.missing', {}, locale));
+    const foreignCells = mount({});
+    expect(foreignCells[3]!.textContent?.trim()).toBe(locale === 'en' ? '43.25 USD' : '43,25 USD');
+    expect(foreignCells[4]!.querySelector('strong')!.textContent).toBe('—');
+    expect(foreignCells[4]!.textContent).toContain(t('expense.fxUnconfirmed', {}, locale));
+    expect(foreignCells[4]!.textContent).not.toContain(t('expense.missing', {}, locale));
     expect(document.querySelector('.status-context small')!.textContent).toContain(
       t('help.reasons.document_classification_review.title', {}, locale),
     );
-    const missing = mount({ amount_original: null });
-    expect(missing.querySelector('strong')!.textContent).toBe('—');
-    expect(missing.textContent).toContain(t('expense.missing', {}, locale));
-    expect(missing.textContent).not.toContain(t('expense.fxUnconfirmed', {}, locale));
-    const zero = mount({ amount_original: 0 });
-    expect(zero.querySelector('strong')!.textContent).toBe(
-      locale === 'en' ? '0.00 USD' : '0,00 USD',
+    const missingCells = mount({ amount_original: null });
+    expect(missingCells[3]!.textContent?.trim()).toBe('—');
+    expect(missingCells[4]!.querySelector('strong')!.textContent).toBe('—');
+    expect(missingCells[4]!.textContent).toContain(t('expense.missing', {}, locale));
+    expect(missingCells[4]!.textContent).not.toContain(t('expense.fxUnconfirmed', {}, locale));
+    const zeroCells = mount({ amount_original: 0 });
+    expect(zeroCells[3]!.textContent?.trim()).toBe(locale === 'en' ? '0.00 USD' : '0,00 USD');
+    expect(zeroCells[4]!.textContent).toContain(t('expense.fxUnconfirmed', {}, locale));
+    expect(zeroCells[4]!.textContent).not.toContain(t('expense.missing', {}, locale));
+    const confirmedCells = mount({
+      amount_eur: 0,
+      fx_rate: {
+        rate: '0.87262626',
+        base_currency: 'USD',
+        quote_currency: 'EUR',
+        rate_date: '2025-05-12',
+        rate_source: 'ecb',
+      },
+    });
+    expect(confirmedCells[3]!.textContent?.trim()).toBe(
+      locale === 'en' ? '43.25 USD' : '43,25 USD',
     );
-    expect(zero.textContent).not.toContain(t('expense.missing', {}, locale));
-    const confirmed = mount({ amount_eur: 0 });
-    expect(confirmed.querySelector('strong')!.textContent).toMatch(/0[.,]00/);
-    expect(confirmed.querySelector('strong')!.textContent).toContain('€');
-    expect(confirmed.textContent).toContain(locale === 'en' ? '43.25 USD' : '43,25 USD');
-    expect(confirmed.textContent).not.toContain(t('expense.fxUnconfirmed', {}, locale));
-    const domestic = mount({ currency: 'EUR', amount_original: '0.00' });
-    expect(domestic.querySelector('strong')!.textContent).toContain('EUR');
-    expect(domestic.querySelector('small')).toBeNull();
-    const amortization = mount({ deductible_irpf_eur: null }, 'amortization');
-    expect(amortization.querySelector('strong')!.textContent).toBe('—');
-    expect(amortization.textContent).toContain(t('expense.missing', {}, locale));
-    expect(amortization.textContent).not.toContain('USD');
+    expect(confirmedCells[4]!.querySelector('strong')!.textContent).toMatch(/0[.,]00/);
+    expect(confirmedCells[4]!.querySelector('strong')!.textContent).toContain('€');
+    expect(confirmedCells[4]!.querySelector('.fx-rate-button')!.textContent?.trim()).toBe(
+      locale === 'en' ? '1 USD = 0.8726 EUR' : '1 USD = 0,8726 EUR',
+    );
+    expect(confirmedCells[4]!.textContent).not.toContain(t('expense.fxUnconfirmed', {}, locale));
+    const domesticCells = mount({ currency: 'EUR', amount_original: '0.00' });
+    expect(domesticCells[3]!.textContent).toContain('€');
+    expect(domesticCells[4]!.querySelector('strong')!.textContent).toContain('€');
+    expect(domesticCells[4]!.querySelector('small')).toBeNull();
+    expect(domesticCells[4]!.querySelector('.fx-rate-button')).toBeNull();
+    const amortizationCells = mount({ deductible_irpf_eur: null }, 'amortization');
+    expect(amortizationCells).toHaveLength(4);
+    expect(amortizationCells[3]!.querySelector('strong')!.textContent).toBe('—');
+    expect(amortizationCells[3]!.textContent).toContain(t('expense.missing', {}, locale));
+    expect(amortizationCells[3]!.textContent).not.toContain('USD');
 
     setLocale(locale === 'en' ? 'ru' : 'en');
     await nextTick();
-    expect(foreign.querySelector('strong')!.textContent).toBe(
-      locale === 'en' ? '43,25 USD' : '43.25 USD',
-    );
+    expect(foreignCells[3]!.textContent?.trim()).toBe(locale === 'en' ? '43,25 USD' : '43.25 USD');
   },
 );

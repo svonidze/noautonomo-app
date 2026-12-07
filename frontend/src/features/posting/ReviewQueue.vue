@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
-import { eur, formatDateText, formatPeriod, taxCodeLabel } from '../../core/format.ts';
+import { formatDateText, formatPeriod, taxCodeLabel } from '../../core/format.ts';
+import { effectiveCurrency } from '../../core/fx.ts';
 import { followSpaLink, documentHref, viewHref } from '../../vue/services.ts';
 import { helpAdapter } from '../../vue/help.ts';
+import AmountEurCell from '../../components/AmountEurCell.vue';
+import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import StatusHelpButton from '../../components/StatusHelpButton.vue';
 import ChartHost from '../../charts/ChartHost.vue';
@@ -146,7 +149,8 @@ const oldestDays = computed(() => {
             <th>{{ t('transactions.counterpartyDocument') }}</th>
             <th>{{ t('review.taxDecision') }}</th>
             <th>{{ t('review.result') }}</th>
-            <th>{{ t('transactions.amount') }}</th>
+            <th>{{ t('transactions.originalAmount') }}</th>
+            <th>{{ t('transactions.amountEur') }}</th>
             <th>
               <span class="visually-hidden">{{ t('tables.actions') }}</span>
             </th>
@@ -185,12 +189,21 @@ const oldestDays = computed(() => {
               <strong>{{ result(row) }}</strong
               ><small>{{ taxCodeLabel(row.tax_code, locale) }}</small>
             </td>
-            <td class="amount" :data-label="t('transactions.amount')">
-              {{
-                row.amount_eur
-                  ? eur(row.amount_eur, locale)
-                  : `${row.amount_original || '—'} ${row.currency || ''}`
-              }}
+            <td class="amount" :data-label="t('transactions.originalAmount')">
+              <AmountOriginalCell
+                :amount-original="row.amount_original"
+                :amount-eur="row.amount_eur"
+                :currency="effectiveCurrency(row)"
+              />
+            </td>
+            <td class="amount" :data-label="t('transactions.amountEur')">
+              <AmountEurCell
+                :amount-eur="row.amount_eur"
+                :amount-original="row.amount_original"
+                :currency="effectiveCurrency(row)"
+                :fx-rate="row.fx_rate"
+                missing-hint="expense"
+              />
             </td>
             <td class="table-actions">
               <a
@@ -219,7 +232,7 @@ const oldestDays = computed(() => {
             </td>
           </tr>
           <tr v-if="!rows.length">
-            <td colspan="6">
+            <td colspan="7">
               <div class="empty-state">{{ t(`review.queueEmpty.${documents}`) }}</div>
             </td>
           </tr>

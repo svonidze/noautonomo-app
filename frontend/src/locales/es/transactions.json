@@ -1,5 +1,6 @@
 {
   "transactions.amount": "Importe",
+  "transactions.amountEur": "Importe (EUR)",
   "transactions.counterpartyDocument": "Contraparte / documento",
   "transactions.date": "Fecha",
   "transactions.incomeEmpty": "Aún no hay ingresos en este trimestre. Añade una factura con el botón «Añadir documento».",
@@ -7,6 +8,7 @@
   "transactions.jurisdictions.ES": "España",
   "transactions.noCounterparty": "Sin contraparte",
   "transactions.noMatches": "No hay resultados para esta búsqueda.",
+  "transactions.originalAmount": "Importe original",
   "transactions.periodTitle": "Operaciones de {period}",
   "transactions.search": "Buscar por contraparte o número",
   "transactions.status": "Estado",

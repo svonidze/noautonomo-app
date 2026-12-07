@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { useLocale } from '../../vue/locale.ts';
-import { eur, formatDateText } from '../../core/format.ts';
+import { formatDateText } from '../../core/format.ts';
+import { effectiveCurrency } from '../../core/fx.ts';
 import { followSpaLink, type ViewServices, documentHref, viewHref } from '../../vue/services.ts';
+import AmountEurCell from '../../components/AmountEurCell.vue';
+import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import { contactUrl, type ContactOperation } from './model.ts';
 const props = defineProps<{
@@ -18,7 +21,8 @@ const keys = [
   'contacts.description',
   'contacts.sourceDocument',
   'transactions.status',
-  'transactions.amount',
+  'transactions.originalAmount',
+  'transactions.amountEur',
 ] as const;
 const expenseUrl = (row: ContactOperation) =>
   `/expenses/${encodeURIComponent(row.transaction_id)}?${new URLSearchParams({ period: row.period_key, returnTo: contactUrl(props.contactId, props.period) })}`;
@@ -76,14 +80,23 @@ const navigate = (event: MouseEvent) => followSpaLink(event, props.navigate);
             >
           </td>
           <td class="amount" :data-label="t(keys[5])">
-            <template v-if="row.expense_kind === 'amortization'"
-              >{{ eur(row.deductible_irpf_eur, locale)
-              }}<small class="expense-note">{{ t('expense.quarterAmount') }}</small></template
-            ><template v-else>{{
-              row.amount_eur != null
-                ? eur(row.amount_eur, locale)
-                : `${row.amount_original ?? '—'} ${row.currency || ''}`
-            }}</template>
+            <AmountOriginalCell
+              :amount-original="row.amount_original"
+              :amount-eur="row.amount_eur"
+              :currency="effectiveCurrency(row)"
+              :amortization="row.expense_kind === 'amortization'"
+            />
+          </td>
+          <td class="amount" :data-label="t(keys[6])">
+            <AmountEurCell
+              :amount-eur="row.amount_eur"
+              :amount-original="row.amount_original"
+              :currency="effectiveCurrency(row)"
+              :fx-rate="row.fx_rate"
+              :amortization="row.expense_kind === 'amortization'"
+              :amortization-amount-eur="row.deductible_irpf_eur"
+              missing-hint="expense"
+            />
           </td>
         </tr>
       </tbody>

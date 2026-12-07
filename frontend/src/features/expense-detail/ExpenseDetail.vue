@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaxAttributionDetails from '../review/TaxAttributionDetails.vue';
+import FxRateTrigger from '../../components/FxRateTrigger.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { followSpaLink, documentHref, viewHref } from '../../vue/services.ts';
@@ -268,6 +269,23 @@ const navigate = (event: MouseEvent) => followSpaLink(event, props.context.servi
             <div v-for="[label, value] in facts" :key="label">
               <dt>{{ label }}</dt>
               <dd>{{ value }}</dd>
+            </div>
+            <div v-if="data.fx_rate">
+              <dt>{{ t('fields.fxRate') }}</dt>
+              <dd>
+                <FxRateTrigger
+                  :fx="data.fx_rate"
+                  :original-amount="
+                    (tx.amount_original_minor ?? tx.amount_minor) == null
+                      ? null
+                      : ((tx.amount_original_minor ?? tx.amount_minor)! / 100).toFixed(2)
+                  "
+                  :original-currency="tx.original_currency || tx.currency"
+                  :eur-amount="
+                    tx.amount_eur_minor == null ? null : (tx.amount_eur_minor / 100).toFixed(2)
+                  "
+                />
+              </dd>
             </div>
           </dl>
           <a

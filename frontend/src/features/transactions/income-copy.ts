@@ -31,7 +31,7 @@ export function buildIncomeCopy(row: TransactionRow, context: CopyContext) {
   const noticeLines: UiMessage[] = [
     message('intake.copyNotice', { period: formatPeriod(context.targetPeriodKey, getLocale()) }),
   ];
-  const currency = String(row.currency || '')
+  const currency = String(row.original_currency || row.currency || '')
       .trim()
       .toUpperCase(),
     amount = row.amount_original == null ? '' : String(row.amount_original).trim();

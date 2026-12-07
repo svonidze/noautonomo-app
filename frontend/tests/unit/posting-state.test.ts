@@ -56,6 +56,22 @@ test('a preview item without a EUR amount stays empty, never zero; a known zero 
   expect(item({ transaction_id: 'synthetic-minor', effective_amount_eur_minor: 0 }).amountEur).toBe(
     '0',
   );
+  const converted = item({
+    transaction_id: 'synthetic-usd-fx',
+    amount_original: '99.00',
+    original_currency: 'usd',
+    amount_eur: '86.39',
+    fx_rate: {
+      rate: '0.87262626',
+      base_currency: 'USD',
+      quote_currency: 'EUR',
+      rate_date: '2026-08-10',
+      rate_source: 'ecb',
+    },
+  });
+  expect(converted.amountOriginal).toBe('99.00');
+  expect(converted.originalCurrency).toBe('USD');
+  expect(converted.fxRate?.rate).toBe('0.87262626');
 });
 
 test('a quarter without a row yet reads as open with nothing to post; a closed one stays closed', () => {

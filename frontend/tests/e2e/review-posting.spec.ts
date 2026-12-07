@@ -214,7 +214,8 @@ test('the queue opens posting at its ready row; ready rows come first and a miss
     'Проверено, проведение заблокировано',
   ]);
   const usd = page.locator('#review-tabpanel tbody tr').filter({ hasText: 'Example USD expense' });
-  await expect(usd.locator('td.amount')).toHaveText('—нет суммы в EUR');
+  await expect(usd.locator('td.amount').nth(0)).toHaveText('99,00 USD');
+  await expect(usd.locator('td.amount').nth(1)).toHaveText('—Курс в EUR не подтверждён');
   // The server offers no review of it, so its status explains why instead of inventing one.
   await expect(usd.locator('[data-status-help]')).toHaveText('Почему');
   await expect(page.locator('details.posting-technical > summary')).toHaveText(

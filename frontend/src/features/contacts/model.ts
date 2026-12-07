@@ -1,6 +1,7 @@
 import type { HelpContext } from '../../vue/help.ts';
 import type { ViewServices } from '../../vue/services.ts';
 import type { UiMessage } from '../../core/i18n.ts';
+import type { FxRateDetail } from '../../core/fx.ts';
 export interface Counterparty {
   counterparty_id: string;
   display_name: string;
@@ -34,9 +35,11 @@ export interface ContactOperation {
   ui_context: HelpContext & { documents?: { document_id: string; available: boolean }[] };
   expense_kind?: string;
   deductible_irpf_eur?: number | null;
-  amount_eur?: number | null;
+  amount_eur?: number | string | null;
   amount_original?: string | number | null;
+  original_currency?: string;
   currency?: string;
+  fx_rate?: FxRateDetail | null;
   lifecycle_status: string;
   is_future_dated?: boolean;
 }

@@ -26,6 +26,16 @@ function fixture(pending = false) {
       issued_on: '2026-03-30',
     },
     workflow_follow_up: { follow_up_pending: pending },
+    fx_rate: {
+      fx_rate_id: 'fx-detail-1',
+      rate: '0.89104901',
+      base_currency: 'USD',
+      quote_currency: 'EUR',
+      rate_date: '2026-04-01',
+      rate_source: 'ecb',
+      source_reference: 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A',
+      provenance_kind: 'official',
+    },
     tax_treatments: [
       {
         treatment_type: 'expense',
@@ -79,6 +89,12 @@ test('Vue expense uses authoritative period, preserves notes and values, and ret
   );
   await expect(page.locator('.expense-detail')).toContainText('123.45 USD');
   await expect(page.locator('.expense-detail')).toContainText('€110.00');
+  const detailRate = page.locator('.expense-detail .fx-rate-button');
+  await expect(detailRate).toHaveText('1 USD = 0.8910 EUR');
+  await detailRate.click();
+  await expect(page.locator('[data-fx-details-dialog]')).toContainText('1 USD = 0.89104901 EUR');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-fx-details-dialog]')).toHaveCount(0);
   expect(reads).toBe(1);
   await expect(page.locator('.expense-detail a[target="_blank"]')).toHaveAttribute(
     'rel',

@@ -15,6 +15,7 @@ from pathlib import Path
 import sqlite3
 from uuid import UUID
 from ..expense_view import enrich_expense_context, expense_page
+from ..fx_projection import effective_transaction_original, load_fx_rate_details
 from ..ledger_db import open as open_ledger_db
 from ..posting import build_posting_preview
 from ..status_context import StatusContext, reason as status_reason
@@ -195,6 +196,7 @@ class QueryService:
                         t.amount_original_minor,
                         t.original_currency,
                         t.amount_eur_minor,
+                        t.fx_rate_id,
                         p.period_key,
                         p.status AS period_status,
                         d.document_id,
@@ -244,11 +246,16 @@ class QueryService:
                 ).fetchall()
                 from ..tax_attribution import attribution_view
                 attribution = attribution_view(LedgerDB(connection), normalized_id)
+                fx_details = load_fx_rate_details(
+                    connection, [(row["transaction_id"], row["fx_rate_id"])]
+                )
             finally:
                 connection.rollback()
 
+        fx_rate = fx_details.get(row["transaction_id"])
         return {
             **({"tax_attribution": attribution} if attribution is not None else {}),
+            **({"fx_rate": fx_rate} if fx_rate is not None else {}),
             "workflow_follow_up": follow_up,
             "transaction": {
                 "transaction_id": row["transaction_id"],
@@ -364,6 +371,7 @@ class QueryService:
             {
                 **_row_dict(row),
                 "ui_context": contexts[row["document_id"]],
+                "total_original": _minor_to_text(row["total_minor"]),
                 "total_eur": _minor_to_text(row["total_minor"])
                 if row["currency"] == "EUR"
                 else None,
@@ -535,7 +543,10 @@ class QueryService:
                 t.description,
                 t.amount_minor,
                 t.currency,
+                t.amount_original_minor,
+                t.original_currency,
                 t.amount_eur_minor,
+                t.fx_rate_id,
                 t.lifecycle_status,
                 t.row_version,
                 t.document_id,
@@ -585,29 +596,38 @@ class QueryService:
         effective_today = self.today if self.config.public_demo else (today or self.today)
         builder = context_builder or self._status_context(connection, today=effective_today)
         builder.prime_transactions([row["transaction_id"] for row in rows])
-        result = [
-            {
-                **_row_dict(row),
-                "document_amount_eur": _minor_to_text(row["document_total_minor"])
-                if row["document_currency"] == "EUR" else None,
-                "ui_context": builder.transaction(row["transaction_id"]),
-                "amount_original": _minor_to_text(row["amount_minor"]),
-                "amount_eur": _minor_to_text(
-                    row["amount_eur_minor"]
-                    if row["amount_eur_minor"] is not None
-                    else row["amount_minor"]
-                    if row["currency"] == "EUR"
-                    else None
-                ),
-                "deductible_irpf_eur": _minor_to_text(
-                    row["deductible_irpf_minor"]
-                ),
-                "deductible_vat_eur": _minor_to_text(
-                    row["deductible_vat_minor"]
-                ),
-            }
-            for row in rows
-        ]
+        fx_details = load_fx_rate_details(
+            connection,
+            [(row["transaction_id"], row["fx_rate_id"]) for row in rows],
+        )
+        result = []
+        for row in rows:
+            row_dict = _row_dict(row)
+            original_minor, effective_currency = effective_transaction_original(row_dict)
+            result.append(
+                {
+                    **row_dict,
+                    "original_currency": effective_currency,
+                    "document_amount_eur": _minor_to_text(row["document_total_minor"])
+                    if row["document_currency"] == "EUR" else None,
+                    "ui_context": builder.transaction(row["transaction_id"]),
+                    "amount_original": _minor_to_text(original_minor),
+                    "amount_eur": _minor_to_text(
+                        row["amount_eur_minor"]
+                        if row["amount_eur_minor"] is not None
+                        else row["amount_minor"]
+                        if effective_currency == "EUR"
+                        else None
+                    ),
+                    "fx_rate": fx_details.get(row["transaction_id"]),
+                    "deductible_irpf_eur": _minor_to_text(
+                        row["deductible_irpf_minor"]
+                    ),
+                    "deductible_vat_eur": _minor_to_text(
+                        row["deductible_vat_minor"]
+                    ),
+                }
+            )
         if period_id is not None:
             return enrich_expense_context(
                 connection, result, period_id=period_id, today=effective_today,

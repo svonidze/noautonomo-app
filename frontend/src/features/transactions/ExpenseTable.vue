@@ -2,8 +2,10 @@
 import { computed } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { eur, formatDateText, formatPeriod } from '../../core/format.ts';
-import { localeTag } from '../../core/i18n.ts';
+import { effectiveCurrency } from '../../core/fx.ts';
 import { followSpaLink, type ViewServices, documentHref, viewHref } from '../../vue/services.ts';
+import AmountEurCell from '../../components/AmountEurCell.vue';
+import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import DocumentLabel from './DocumentLabel.vue';
 import { hasAmount, type TransactionRow, type ExpenseKind } from './model.ts';
@@ -29,22 +31,14 @@ const headers = computed(() =>
         t('expense.invoiceAndRecognition'),
         t('transactions.counterpartyDocument'),
         t('transactions.status'),
-        t('expense.amount'),
+        t('transactions.originalAmount'),
+        t('transactions.amountEur'),
         t('transactions.irpfDeduction'),
         'IVA',
       ],
 );
 const date = (value?: string) => formatDateText(value, locale.value);
 const money = (value: unknown) => eur(value, locale.value);
-const originalAmount = (row: TransactionRow) =>
-  hasAmount(row.amount_original) && row.currency && Number.isFinite(Number(row.amount_original))
-    ? `${new Intl.NumberFormat(localeTag(locale.value), {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(Number(row.amount_original))} ${row.currency}`
-    : '—';
-const purchaseAmount = (row: TransactionRow) =>
-  hasAmount(row.amount_eur) ? money(row.amount_eur) : originalAmount(row);
 const matched = (row: TransactionRow) => row.asset_match_count === 1 && row.asset_id;
 </script>
 <template>
@@ -165,48 +159,43 @@ const matched = (row: TransactionRow) => row.asset_match_count === 1 && row.asse
               }}</small>
             </div>
           </td>
-          <td role="cell" :data-label="headers[3]">
+          <td v-if="amortization" role="cell" :data-label="headers[3]">
             <div>
-              <strong>{{
-                amortization ? money(row.deductible_irpf_eur) : purchaseAmount(row)
-              }}</strong
+              <strong>{{ money(row.deductible_irpf_eur) }}</strong
+              ><small v-if="!hasAmount(row.deductible_irpf_eur)" class="expense-note">{{
+                t('expense.missing')
+              }}</small
               ><small
-                v-if="
-                  !amortization &&
-                  hasAmount(row.amount_eur) &&
-                  row.currency !== 'EUR' &&
-                  originalAmount(row) !== '—'
-                "
-                class="expense-note"
-                >{{ originalAmount(row) }}</small
-              ><small
-                v-if="
-                  amortization
-                    ? !hasAmount(row.deductible_irpf_eur)
-                    : !hasAmount(row.amount_eur) && originalAmount(row) === '—'
-                "
-                class="expense-note"
-                >{{ t('expense.missing') }}</small
-              ><small
-                v-else-if="!amortization && !hasAmount(row.amount_eur) && row.currency !== 'EUR'"
-                class="expense-note"
-                >{{ t('expense.fxUnconfirmed') }}</small
-              ><small
-                v-if="
-                  amortization &&
-                  hasAmount(row.deductible_vat_eur) &&
-                  Number(row.deductible_vat_eur) !== 0
-                "
+                v-if="hasAmount(row.deductible_vat_eur) && Number(row.deductible_vat_eur) !== 0"
                 class="expense-note"
                 >IVA: {{ money(row.deductible_vat_eur) }}</small
               >
             </div>
           </td>
-          <template v-if="!amortization"
-            ><td role="cell" :data-label="headers[4]">
+          <template v-else
+            ><td role="cell" class="amount" :data-label="headers[3]">
+              <div>
+                <AmountOriginalCell
+                  :amount-original="row.amount_original"
+                  :amount-eur="row.amount_eur"
+                  :currency="effectiveCurrency(row)"
+                />
+              </div>
+            </td>
+            <td role="cell" class="amount" :data-label="headers[4]">
+              <AmountEurCell
+                :amount-eur="row.amount_eur"
+                :amount-original="row.amount_original"
+                :currency="effectiveCurrency(row)"
+                :fx-rate="row.fx_rate"
+                emphasize
+                missing-hint="expense"
+              />
+            </td>
+            <td role="cell" class="amount" :data-label="headers[5]">
               <div>{{ money(row.deductible_irpf_eur) }}</div>
             </td>
-            <td role="cell" data-label="IVA">
+            <td role="cell" class="amount" data-label="IVA">
               <div>{{ money(row.deductible_vat_eur) }}</div>
             </td></template
           >
