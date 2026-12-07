@@ -19,6 +19,33 @@ from autonomo_taxes.review_packet import (
 def _period_key(value: date) -> str:
     return f"{value.year}-Q{((value.month - 1) // 3) + 1}"
 
+def write_buyer_invoice(
+    path: Path, buyer: str = "Example Taxpayer", details: tuple[str, ...] = ("NIF: X0000000A",),
+    *, number: str = "INV-EXAMPLE",
+) -> None:
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=612, height=792)
+    name = NameObject
+    page[name("/Resources")] = DictionaryObject({
+        name("/Font"): DictionaryObject({
+            name("/F1"): DictionaryObject({
+                name("/Type"): name("/Font"),
+                name("/Subtype"): name("/Type1"),
+                name("/BaseFont"): name("/Helvetica"),
+            }),
+        }),
+    })
+    lines = ("Supplier Example SL", f"Invoice number: {number}", "Bill to", buyer, *details, "Description")
+    stream = DecodedStreamObject()
+    operators = "\n".join(f"({line}) Tj T*" for line in lines)
+    stream.set_data(f"BT /F1 12 Tf 16 TL 50 720 Td\n{operators}\nET".encode("ascii"))
+    page[name("/Contents")] = stream
+    writer.write(path)
+
+
 def _invoice_fixture(
     tmp_path: Path,
     *,
@@ -28,12 +55,13 @@ def _invoice_fixture(
     database = tmp_path / "ledger.sqlite"
     source = tmp_path / "private" / "supplier-invoice.pdf"
     source.parent.mkdir(parents=True)
-    source.write_bytes(b"immutable invoice fixture")
+    write_buyer_invoice(source)
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     tax_date = transaction_date or date.today().isoformat()
     period = _period_key(date.fromisoformat(tax_date))
     original_minor = 12100
     with initialize(database) as db:
+        db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer", source_hash="modelo-036-hash")
         counterparty = db.upsert_counterparty(
             external_key="confirm-counterparty",
             display_name="Supplier Example SL",

@@ -11,7 +11,7 @@ from typing import Any, Callable, Mapping
 from .counterparty_names import is_oss_non_union_identifier
 from .fx_policy import ALLOWED_PRODUCTION_SOURCES, XOLO_RECORDED_PRODUCTION_THROUGH
 from .fx_reference import ECBRateObservation, FALLBACK_WINDOW_DAYS
-from .ledger_db import FxRateConflictError, LedgerDB, VALID_LIFECYCLE_TRANSITIONS
+from .ledger_db import FxRateConflictError, LedgerDB, LifecycleError, VALID_LIFECYCLE_TRANSITIONS
 from .tax_rules import INCOME_BEFORE_ACTIVITY_START_CODE, INVOICE_ISSUE_DEADLINE_CODE
 from .vat_classification import is_vat_investment_good
 from .tax_engine import (
@@ -878,6 +878,10 @@ def _apply_decision(
     actions: list[str] = []
 
     if decision["outcome"] == "approve":
+        try:
+            db.verify_invoice_recipient(transaction)
+        except LifecycleError as exc:
+            raise ReviewPacketError(str(exc)) from exc
         changes = decision["counterparty_changes"]
         if changes:
             current = dict(state["counterparty"])

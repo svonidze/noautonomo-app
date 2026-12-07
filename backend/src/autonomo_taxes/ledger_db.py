@@ -34,7 +34,7 @@ from .tax_rules import ALL_FORM_CODES, ANNUAL_FORM_CODES, FORM_RULES, QUARTERLY_
 from .vat_classification import is_vat_investment_good
 
 
-LATEST_SCHEMA_VERSION = 33
+LATEST_SCHEMA_VERSION = 34
 
 # Migrations that rebuild a table referenced by a foreign key. They must
 # run with foreign-key enforcement temporarily disabled, and that pragma
@@ -356,6 +356,7 @@ class LedgerDB:
         residency_country: str = "ES",
         source_hash: str | None = None,
         expected_row_version: int | None = None,
+        invoice_billing_address: str | None | EllipsisType = ...,
     ) -> dict[str, Any]:
         tax_id = tax_id.strip().upper()
         full_name = full_name.strip()
@@ -378,6 +379,8 @@ class LedgerDB:
                 "residency_country": residency_country,
                 "source_hash": effective_hash,
             }
+            if invoice_billing_address is not ...:
+                desired["invoice_billing_address"] = (invoice_billing_address or "").strip() or None
             if all(existing[key] == value for key, value in desired.items()):
                 return existing
             if expected_row_version is None:
@@ -422,6 +425,11 @@ class LedgerDB:
                         timestamp,
                         profile_id,
                     ),
+                )
+            if invoice_billing_address is not ...:
+                self.connection.execute(
+                    "UPDATE taxpayer_profile SET invoice_billing_address = ? WHERE taxpayer_profile_id = ?",
+                    ((invoice_billing_address or "").strip() or None, profile_id),
                 )
         return self._fetch_one(
             "SELECT * FROM taxpayer_profile WHERE taxpayer_profile_id = ?",
@@ -1932,6 +1940,19 @@ class LedgerDB:
         lifecycle_status: str,
         expected_row_version: int,
     ) -> dict[str, Any]:
+        with self.transaction():
+            return self._transition_document(
+                document_id, lifecycle_status=lifecycle_status,
+                expected_row_version=expected_row_version,
+            )
+
+    def _transition_document(
+        self,
+        document_id: str,
+        *,
+        lifecycle_status: str,
+        expected_row_version: int,
+    ) -> dict[str, Any]:
         existing = self._fetch_one(
             """
             SELECT d.*, p.period_key
@@ -1941,6 +1962,17 @@ class LedgerDB:
             """,
             (document_id,),
         )
+        if lifecycle_status in {"approved", "posted"} and existing["document_type"] == "expense_invoice":
+            self._check_row_version(existing, expected_row_version)
+            activities = self.connection.execute(
+                "SELECT DISTINCT business_activity_id FROM transactions WHERE document_id = ?",
+                (document_id,),
+            ).fetchall()
+            self.verify_invoice_recipient({
+                "document_id": document_id,
+                "entry_type": "expense",
+                "business_activity_id": activities[0][0] if len(activities) == 1 else None,
+            })
         return self.upsert_document(
             document_id=document_id,
             external_key=existing["external_key"],
@@ -2359,6 +2391,19 @@ class LedgerDB:
         lifecycle_status: str,
         expected_row_version: int,
     ) -> dict[str, Any]:
+        with self.transaction():
+            return self._transition_transaction(
+                transaction_id, lifecycle_status=lifecycle_status,
+                expected_row_version=expected_row_version,
+            )
+
+    def _transition_transaction(
+        self,
+        transaction_id: str,
+        *,
+        lifecycle_status: str,
+        expected_row_version: int,
+    ) -> dict[str, Any]:
         existing = self._fetch_one(
             """
             SELECT t.*, p.period_key
@@ -2372,6 +2417,8 @@ class LedgerDB:
         _validate_lifecycle_transition(existing["lifecycle_status"], lifecycle_status)
         if lifecycle_status == "posted" and existing["lifecycle_status"] != "posted":
             self._assert_transaction_postable(existing)
+        if lifecycle_status in {"approved", "posted"} and existing["lifecycle_status"] != lifecycle_status:
+            self.verify_invoice_recipient(existing)
         transitioned = self.add_transaction(
             transaction_id=transaction_id,
             external_key=existing["external_key"],
@@ -2579,6 +2626,14 @@ class LedgerDB:
                     *sorted(IRNR_REVIEW_ISSUE_CODES),
                 ),
             )
+
+    def verify_invoice_recipient(self, transaction: Mapping[str, Any]) -> None:
+        from .incoming_invoice import check_recipient, save_recipient_check
+
+        check = check_recipient(self.connection, transaction)
+        if not check.allowed:
+            raise LifecycleError(check.message)
+        save_recipient_check(self.connection, transaction.get("document_id"), check)
 
     def _assert_transaction_postable(self, transaction: Mapping[str, Any]) -> None:
         from .posting import assert_transaction_postable
@@ -8542,6 +8597,19 @@ def _migration_33(connection: sqlite3.Connection) -> None:
     migrate(connection)
 
 
+def _migration_34(connection: sqlite3.Connection) -> None:
+    connection.execute("ALTER TABLE taxpayer_profile ADD COLUMN invoice_billing_address TEXT")
+    connection.execute("""
+        CREATE TABLE invoice_recipient_checks (
+            document_id TEXT PRIMARY KEY REFERENCES documents(document_id),
+            source_hash TEXT NOT NULL,
+            taxpayer_profile_id TEXT NOT NULL REFERENCES taxpayer_profile(taxpayer_profile_id),
+            profile_version INTEGER NOT NULL,
+            matched_by TEXT NOT NULL CHECK(matched_by IN ('tax_id', 'name_address'))
+        )
+    """)
+
+
 _MIGRATIONS = {
     1: _migration_1,
     2: _migration_2,
@@ -8576,4 +8644,5 @@ _MIGRATIONS = {
     31: _migration_31,
     32: _migration_32,
     33: _migration_33,
+    34: _migration_34,
 }

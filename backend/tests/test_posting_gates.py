@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+
 import pytest
+
+from autonomo_test_support.review_confirm import write_buyer_invoice
 
 from autonomo_taxes.ledger_db import LifecycleError, initialize
 
@@ -135,13 +139,22 @@ def test_linked_document_must_be_approved_before_posting(tmp_path) -> None:
 
 def test_reviewed_transaction_with_approved_document_can_be_posted(tmp_path) -> None:
     with initialize(tmp_path / "ledger.sqlite") as db:
+        path = tmp_path / "verified-supplier.pdf"
+        write_buyer_invoice(path)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer")
         document = db.upsert_document(
-            external_key="approved-document",
+            external_key=f"sha256:{digest}",
+            source_hash=digest,
             document_type="expense_invoice",
             document_number="INV-2",
             issued_on="2026-07-10",
             period_key="2026-Q3",
             lifecycle_status="approved",
+        )
+        document = db.set_document_storage(
+            document["document_id"], source_path=str(path), mime_type="application/pdf",
+            expected_row_version=document["row_version"],
         )
         transaction = _approved_transaction(
             db,

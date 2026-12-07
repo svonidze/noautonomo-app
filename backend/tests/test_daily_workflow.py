@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
+from autonomo_test_support.review_confirm import write_buyer_invoice
 from autonomo_taxes.cli import main
 from autonomo_taxes.ledger_db import LifecycleError, initialize
 
@@ -58,7 +60,7 @@ def test_inbox_process_is_partial_failure_safe_and_idempotent(
     evidence = tmp_path / "Evidence"
     valid = expense_dir / "valid.txt"
     valid.write_text(
-        "Supplier Example SL invoice INV-7 dated 2026-07-18.\nTotal: 100,00 EUR",
+        "Supplier Example SL invoice INV-7\nInvoice date: 2026-07-18\nTotal: 100,00 EUR",
         encoding="utf-8",
     )
     invalid = expense_dir / "missing-date.txt"
@@ -104,7 +106,7 @@ def test_inbox_period_is_validation_not_an_override(tmp_path: Path, capsys) -> N
     expense_dir = inbox / "2026-Q3" / "expense_invoice"
     expense_dir.mkdir(parents=True)
     (expense_dir / "q2.txt").write_text(
-        "Supplier Example SL invoice INV-Q2 dated 2026-06-30. Total EUR 25.00.",
+        "Supplier Example SL invoice INV-Q2\nInvoice date: 2026-06-30\nTotal EUR 25.00.",
         encoding="utf-8",
     )
     with initialize(database):
@@ -255,14 +257,23 @@ def test_review_facade_approves_then_posts_through_existing_gates(
     capsys,
 ) -> None:
     database = tmp_path / "ledger.sqlite"
+    source = tmp_path / "invoice.pdf"
+    write_buyer_invoice(source)
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
     with initialize(database) as db:
+        db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer")
         document = db.upsert_document(
-            external_key="review-document",
+            external_key=f"sha256:{digest}",
+            source_hash=digest,
             document_type="expense_invoice",
             document_number="INV-8",
             issued_on="2026-07-18",
             period_key="2026-Q3",
             lifecycle_status="needs_review",
+        )
+        document = db.set_document_storage(
+            document["document_id"], source_path=str(source), mime_type="application/pdf",
+            expected_row_version=document["row_version"],
         )
         transaction = db.add_transaction(
             external_key="review-transaction",

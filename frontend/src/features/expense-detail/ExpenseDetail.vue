@@ -3,7 +3,14 @@ import TaxAttributionDetails from '../review/TaxAttributionDetails.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { followSpaLink, documentHref, viewHref } from '../../vue/services.ts';
-import { codeLabel, eur, formatDateText, formatPeriod, taxCodeLabel } from '../../core/format.ts';
+import {
+  codeLabel,
+  eur,
+  formatDateText,
+  formatDateTime,
+  formatPeriod,
+  taxCodeLabel,
+} from '../../core/format.ts';
 import { ApiError } from '../../core/http.ts';
 import { errorMessage } from '../../core/error-message.ts';
 import { formatMessage, localeTag, messageIds } from '../../core/i18n.ts';
@@ -118,13 +125,20 @@ function backLabel(url: string) {
     period: formatPeriod(parsed.searchParams.get('period'), locale.value) || '—',
   });
 }
+const originalExpense = computed(() => {
+  const { correction_of_transaction_id: id, original_period_key: period } = tx.value;
+  return id && period
+    ? `/expenses/${encodeURIComponent(id)}?${new URLSearchParams({ period })}`
+    : '';
+});
 const facts = computed(() => {
   const value = tx.value,
     original = value.amount_original_minor ?? value.amount_minor;
   return [
-    [t('fields.transactionDate'), formatDateText(value.transaction_date, locale.value)],
-    [t('fields.bookingDate'), formatDateText(value.booking_date, locale.value)],
-    [t('fields.issuedOn'), formatDateText(data.value?.document?.issued_on, locale.value)],
+    [t('expense.invoiceIssueDate'), formatDateText(data.value?.document?.issued_on, locale.value)],
+    [t('expense.recognitionDate'), formatDateText(value.transaction_date, locale.value)],
+    [t('expense.bookingDate'), formatDateText(value.booking_date, locale.value)],
+    [t('expense.createdAt'), formatDateTime(value.created_at, locale.value)],
     [t('toolbar.period'), formatPeriod(data.value!.period.period_key, locale.value)],
     [t('expense.description'), value.description || '—'],
     [
@@ -190,7 +204,10 @@ const navigate = (event: MouseEvent) => followSpaLink(event, props.context.servi
       >
     </div>
     <template v-else-if="data">
-      <section v-if="data.workflow_follow_up?.follow_up_pending" class="panel expense-panel-body">
+      <section
+        v-if="tx.lifecycle_status === 'posted' && data.workflow_follow_up?.follow_up_pending"
+        class="panel expense-panel-body"
+      >
         <p>{{ t('app.inline.postedCalculationRefreshOrInboxCleanupIsPending') }}</p>
         <button
           id="expense-follow-up"
@@ -208,6 +225,12 @@ const navigate = (event: MouseEvent) => followSpaLink(event, props.context.servi
         <div>
           <h2>{{ data.document?.document_number || t('expense.noNumber') }}</h2>
           <p>{{ data.counterparty?.display_name || '—' }}</p>
+          <p v-if="originalExpense">
+            {{ t('expense.adjustment') }} ·
+            <a :href="viewHref(context.services, originalExpense)" @click="navigate">{{
+              t('expense.originalExpense')
+            }}</a>
+          </p>
         </div>
         <div>
           <span class="badge" :class="tx.lifecycle_status.replace(/[^a-z0-9_-]/gi, '_')">{{

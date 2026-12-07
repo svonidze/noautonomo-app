@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from autonomo_taxes.ledger_db import LedgerDB, StaleRowVersionError
+from autonomo_taxes.ledger_db import LATEST_SCHEMA_VERSION, LedgerDB, StaleRowVersionError
 from autonomo_taxes import government_cases as cases
 from autonomo_taxes.case_reminders import run, settings, resolve_message
 from autonomo_taxes.aeat_documents import unified_aeat_documents
@@ -102,7 +102,7 @@ def test_migration_preserves_populated_legacy_and_immutable_events(tmp_path):
             tuple(r) for r in db.connection.execute("SELECT * FROM aeat_case_events")
         ]
     with LedgerDB.open(path, apply_migrations=True) as db:
-        assert db.connection.execute("PRAGMA user_version").fetchone()[0] == 33
+        assert db.connection.execute("PRAGMA user_version").fetchone()[0] == LATEST_SCHEMA_VERSION
         assert [
             tuple(r) for r in db.connection.execute("SELECT * FROM aeat_case_events")
         ] == before

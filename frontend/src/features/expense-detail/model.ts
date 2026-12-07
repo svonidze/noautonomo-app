@@ -8,6 +8,9 @@ export interface TransactionDetail {
     lifecycle_status: string;
     transaction_date?: string;
     booking_date?: string;
+    created_at?: string;
+    correction_of_transaction_id?: string | null;
+    original_period_key?: string | null;
     description?: string;
     amount_original_minor?: number | null;
     amount_minor?: number | null;

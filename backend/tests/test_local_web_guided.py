@@ -1,4 +1,5 @@
 from __future__ import annotations
+from autonomo_test_support.review_confirm import write_buyer_invoice
 from autonomo_taxes.services import queries
 from autonomo_test_support.paths import FIXTURE_ROOT
 from autonomo_test_support.local_web_guided import _config, _fake_ecb_result, _Server
@@ -42,11 +43,12 @@ def _usd_invoice_fixture(
     database = config.database
     source = config.project_root / "private" / "supplier-invoice.pdf"
     source.parent.mkdir(parents=True, exist_ok=True)
-    source.write_bytes(b"immutable invoice fixture")
+    write_buyer_invoice(source)
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     tax_date = (transaction_date or date.today()).isoformat()
     period = f"{date.fromisoformat(tax_date).year}-Q{((date.fromisoformat(tax_date).month - 1) // 3) + 1}"
     with LedgerDB.initialize(database) as db:
+        db.upsert_taxpayer_profile(tax_id="X0000000A", full_name="Example Taxpayer")
         counterparty = db.upsert_counterparty(
             external_key="web-confirm-counterparty",
             display_name="Supplier Example SL",

@@ -17,6 +17,34 @@ import tempfile
 from uuid import uuid4
 
 
+def write_expense_example(path, *, number, issued_on, amount, details=()):
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=595, height=842)
+    name = NameObject
+    page[name("/Resources")] = DictionaryObject({
+        name("/Font"): DictionaryObject({
+            name("/F1"): DictionaryObject({
+                name("/Type"): name("/Font"),
+                name("/Subtype"): name("/Type1"),
+                name("/BaseFont"): name("/Helvetica"),
+            }),
+        }),
+    })
+    content = DecodedStreamObject()
+    lines = (
+        "SYNTHETIC ONLY", f"Invoice number: {number}", f"Invoice date: {issued_on}",
+        "Bill to", "Synthetic Taxpayer", "NIF: TEST-TAX-ID-001",
+        "Description", *details, f"Total: {amount} EUR",
+    )
+    text = "\n".join(f"({line}) Tj T*" for line in lines)
+    content.set_data(f"BT /F1 12 Tf 50 780 Td 16 TL\n{text}\nET".encode("ascii"))
+    page.replace_contents(content)
+    writer.write(path)
+
+
 def walkthrough(root):
     from autonomo_taxes.cli import main
 
@@ -90,15 +118,34 @@ def walkthrough(root):
     period = f"{run_date.year}-Q{(run_date.month - 1)//3 + 1}"
 
     def intake(number, kind, amount):
-        source = root / f"{number}.txt"
         details = {
-            "SYN-INCOME": "To Synthetic Customer, US business establishment\nProgramming service\nBase EUR 100.00, Spanish IVA EUR 0.00",
-            "SYN-EXPENSE": "From Synthetic Supplier, Spain\nOffice supplies for business use\nBase EUR 100.00, IVA 21% EUR 21.00",
-            "SYN-EQUIPMENT": "From Synthetic Supplier, Spain\nOne new equipment unit for business use\nBase EUR 100.00, IVA 21% EUR 21.00",
+            "SYN-INCOME": (
+                "To Synthetic Customer, US business establishment",
+                "Programming service",
+                "Base EUR 100.00, Spanish IVA EUR 0.00",
+            ),
+            "SYN-EXPENSE": (
+                "From Synthetic Supplier, Spain",
+                "Office supplies for business use",
+                "Base EUR 100.00, IVA 21% EUR 21.00",
+            ),
+            "SYN-EQUIPMENT": (
+                "From Synthetic Supplier, Spain",
+                "One new equipment unit for business use",
+                "Base EUR 100.00, IVA 21% EUR 21.00",
+            ),
         }
-        source.write_text(
-            f"SYNTHETIC ONLY\n{number}\n{today}\n{details[number]}\nTotal EUR {amount}\n"
-        )
+        if kind == "expense_invoice":
+            source = root / f"{number}.pdf"
+            write_expense_example(
+                source, number=number, issued_on=today, amount=amount, details=details[number]
+            )
+        else:
+            source = root / f"{number}.txt"
+            body = "\n".join(details[number])
+            source.write_text(
+                f"SYNTHETIC ONLY\n{number}\n{today}\n{body}\nTotal EUR {amount}\n"
+            )
         result = command(
             "intake",
             "local",

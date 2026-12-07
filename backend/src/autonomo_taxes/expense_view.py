@@ -133,6 +133,7 @@ def expense_page(
     rows: list[dict[str, Any]], *, period: str, today: date,
     query: str | None, offset: int, limit: int,
 ) -> dict[str, Any]:
+    rows = [row for row in rows if row["lifecycle_status"] != "void"]
     needle = (query or "").strip().casefold()
     matches = [
         row for row in rows

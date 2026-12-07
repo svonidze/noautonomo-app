@@ -23,7 +23,7 @@ AUTONOMO_EXAMPLE_DIR="$example_dir" python docs/examples/agent_workflow.py
 
 This path was tested on macOS 26.6.2 with Python 3.13.18 in a fresh virtual
 environment. Installation downloads Python packages. The exercise then runs
-locally on invented text invoices and needs no API key, subscription, paid
+locally on invented sample invoices and needs no API key, subscription, paid
 hosting, Node or OCR. If you choose a hosted AI assistant for your own
 workflow, its provider can receive the prompts, file contents and tool output
 you share with it. Its subscription or usage charges depend on the provider.
@@ -56,7 +56,7 @@ and [IRPF book rules, articles 2–4 and 6](https://www.boe.es/buscar/act.php?id
 
 To trace a row, copy its `transaction_id` into the command below. Compare its
 document number and tax treatment with the generated original (for example
-`$example_dir/SYN-EXPENSE.txt`) and the reviewed decision in the
+`$example_dir/SYN-EXPENSE.pdf`) and the reviewed decision in the
 `request-*.json` files in the same directory.
 
 ```sh
