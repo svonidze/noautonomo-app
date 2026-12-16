@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { eur, formatDateText } from '../../core/format.ts';
 import { formatMessage, messageIds } from '../../core/i18n.ts';
-import { createFinancePresentation } from './presentation.ts';
+import { createFinancePresentation, formPayment } from './presentation.ts';
 import type { FormView, TaxFormSummary } from './model.ts';
 const props = defineProps<{
   code: '130' | '303';
@@ -17,7 +17,17 @@ const props = defineProps<{
 const emit = defineEmits<{ refresh: [] }>();
 const { locale, t } = useLocale();
 const presentation = computed(() => createFinancePresentation(locale.value));
-const status = computed(() => props.summary?.settlement_status || 'undetermined');
+const estimated = computed(
+  () =>
+    !props.future &&
+    props.summary?.estimated_payable_minor != null &&
+    ['undetermined', 'no_payment_required', 'planned'].includes(
+      props.summary.settlement_status || '',
+    ),
+);
+const status = computed(() =>
+  estimated.value ? 'planned' : props.summary?.settlement_status || 'undetermined',
+);
 const money = (value?: number | null) => (value == null ? '—' : eur(value / 100, locale.value));
 const keys = computed(() =>
   props.code === '130'
@@ -65,9 +75,9 @@ const filing = computed(() =>
       }}</span>
     </header>
     <div class="tax-form-amount">
-      <span>{{ t('taxes.payable') }}</span
-      ><strong>{{ money(summary?.payable_minor) }}</strong>
-      <p v-if="summary?.payable_minor === 0">{{ t('taxes.noTaxPayment') }}</p>
+      <span>{{ t(estimated ? 'taxes.estimatedPayable' : 'taxes.payable') }}</span>
+      <strong>{{ money(formPayment(summary)) }}</strong>
+      <p v-if="!estimated && summary?.payable_minor === 0">{{ t('taxes.noTaxPayment') }}</p>
       <template v-if="code === '303' && summary?.disposition === 'carryforward'"
         ><p v-if="summary.carryforward_minor != null">
           {{ t('taxes.carryforward') }}: {{ money(summary.carryforward_minor) }}

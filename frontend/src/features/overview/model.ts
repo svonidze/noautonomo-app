@@ -35,17 +35,21 @@ export interface FormView {
 }
 export interface TaxSummary {
   settlement_status?: string;
+  estimated_payable_minor?: number | null;
   total_payable_minor?: number | null;
   total_confirmed_paid_minor?: number | null;
   outstanding_minor?: number | null;
   overpaid_minor?: number | null;
-  calculated_as_of?: string;
+  calculated_as_of?: string | null;
+  unresolved_obligations?: string[];
+  unsupported_due_forms?: string[];
   calculation_source?: string;
   requires_reconciliation?: boolean;
   forms?: Record<string, TaxFormSummary>;
 }
 export interface TaxFormSummary {
   settlement_status?: string;
+  estimated_payable_minor?: number | null;
   filing_status?: string;
   determination?: string;
   filed_on?: string;
