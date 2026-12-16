@@ -102,6 +102,76 @@ def test_expense_projection_preserves_accounting_and_old_totals(tmp_path):
         assert list(db.connection.iterdump()) == before
 
 
+def test_quarter_totals_use_reviewed_register_amounts_once_before_filtering(tmp_path):
+    app = demo_app(tmp_path)
+    assert app.quarter_totals(PERIOD)["difference_minor"] == -24000
+    with LedgerDB.open(app.config.database) as db:
+        native, _, _ = add_expense(db, "recognition", tax_code="native", amount=250, deduction=250)
+        db.connection.execute(
+            "UPDATE amortization_entries SET recognition_transaction_id=? WHERE source_hash=?",
+            (native["transaction_id"], "synthetic-schedule"),
+        )
+        db.connection.commit()
+        for index in range(251):
+            db.add_transaction(
+                external_key=f"income-{index}", period_key=PERIOD, transaction_date="2026-09-30",
+                booking_date="2026-09-30", entry_type="income", description="Synthetic income",
+                amount_minor=100, direction="credit", lifecycle_status="posted",
+            )
+        for status in ("approved", "included_in_snapshot", "duplicate", "rejected", "void", "needs_review"):
+            db.add_transaction(
+                external_key=f"adjustment-{status}", period_key=PERIOD, transaction_date="2026-09-30",
+                booking_date="2026-09-30", entry_type="income", description="Synthetic correction",
+                amount_minor=-50, direction="credit", lifecycle_status=status,
+            )
+    assert len(app.transactions(PERIOD, entry_type="income")) == 250
+    purchase = app.expenses(PERIOD, query="no such row", limit=1)["summary"]["purchase"]["reviewed_total"]
+    assert purchase["known_amount_minor"] == 24000
+    assert app.quarter_totals(PERIOD) == {
+        "period": PERIOD,
+        "income": {"known_amount_minor": 25000, "missing_amount_count": 0},
+        "expenses": {"known_amount_minor": 24000, "missing_amount_count": 0},
+        "difference_minor": 1000,
+    }
+    empty = app.quarter_totals("2026-Q4")
+    assert empty["income"] == empty["expenses"] == {"known_amount_minor": 0, "missing_amount_count": 0}
+    assert empty["difference_minor"] == 0
+
+
+def test_quarter_totals_include_signed_register_corrections(tmp_path):
+    app = demo_app(tmp_path)
+    with LedgerDB.open(app.config.database) as db:
+        for entry, amount in (("income", 24000), ("income_correction", -1200), ("expense_correction", -1200)):
+            db.add_transaction(
+                external_key=entry, period_key=PERIOD, transaction_date="2026-09-10",
+                booking_date="2026-09-10", entry_type=entry, description="Synthetic adjustment",
+                amount_minor=amount, lifecycle_status="posted",
+            )
+    totals = app.quarter_totals(PERIOD)
+    assert totals["income"]["known_amount_minor"] == 22800
+    assert totals["expenses"]["known_amount_minor"] == 22800
+    assert totals["difference_minor"] == 0
+    assert app.expenses(PERIOD)["summary"]["purchase"]["reviewed_total"]["known_amount_minor"] == 22800
+
+
+@pytest.mark.parametrize("entry", ["income", "expense"])
+def test_quarter_totals_suppress_difference_for_missing_original_rate(tmp_path, entry):
+    app = demo_app(tmp_path)
+    with LedgerDB.open(app.config.database) as db:
+        db.add_transaction(
+            external_key="foreign", period_key=PERIOD, transaction_date="2026-09-30",
+            booking_date="2026-09-30", entry_type=entry, description="Synthetic foreign invoice",
+            amount_minor=10000, original_currency="USD", amount_original_minor=10000,
+            currency="EUR", lifecycle_status="approved",
+        )
+        db.connection.execute("UPDATE transactions SET amount_eur_minor=NULL WHERE external_key='foreign'")
+        db.connection.commit()
+    totals = app.quarter_totals(PERIOD)
+    assert totals["income"] == {"known_amount_minor": 0, "missing_amount_count": int(entry == "income")}
+    assert totals["expenses"] == {"known_amount_minor": 24000, "missing_amount_count": int(entry == "expense")}
+    assert totals["difference_minor"] is None
+
+
 def test_asset_links_ambiguity_precedence_and_issue_counts(tmp_path):
     app = demo_app(tmp_path)
     with LedgerDB.open(app.config.database) as db:
@@ -203,6 +273,14 @@ def test_expense_http_endpoint_is_session_protected_and_validates_paging(tmp_pat
         assert response.status == 400  # Missing-cookie guard remains unchanged.
         assert denied["code"] == "session_forbidden"
         assert "rows" not in denied
+        for period, expected in ((PERIOD, 200), ("2026-Q5", 400)):
+            connection.request("GET", f"/api/quarter-totals?period={period}",
+                               headers={"Cookie": "autonomo_session=test-expense-session"})
+            response = connection.getresponse()
+            payload = json.loads(response.read())
+            assert response.status == expected
+            if expected == 200:
+                assert payload == app.quarter_totals(PERIOD)
         for suffix, expected in (("&limit=1", 200), ("&offset=-1", 400), ("&limit=invalid", 400)):
             connection.request("GET", f"/api/expenses?period={PERIOD}{suffix}", headers={"Cookie": "autonomo_session=test-expense-session"})
             response = connection.getresponse()

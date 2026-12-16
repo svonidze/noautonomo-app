@@ -14,7 +14,9 @@ import mimetypes
 from pathlib import Path
 import sqlite3
 from uuid import UUID
-from ..expense_view import enrich_expense_context, expense_page
+from ..expense_view import (
+    REVIEWED_STATUSES, enrich_expense_context, expense_page, is_amortization, transaction_amount_minor,
+)
 from ..fx_projection import effective_transaction_original, load_fx_rate_details
 from ..ledger_db import open as open_ledger_db
 from ..posting import build_posting_preview
@@ -24,6 +26,22 @@ from ..storage_service import (
     resolve_verified_replica,
 )
 from .common import QUARTER_RE, _missing_period, ServiceApiError, ServiceError, UUID_RE, _basis_points_percent, _current_or_latest_period, _is_relative_to, _minor_to_text, _ratio_percent, _row_dict
+
+
+# Collapse treatments once per transaction, with the same preference in registers and totals.
+_REGISTER_TREATMENTS = """
+SELECT transaction_id,
+  CASE WHEN COUNT(DISTINCT tax_code)=1 THEN MAX(tax_code) ELSE 'unknown' END AS tax_code,
+  CASE WHEN COUNT(DISTINCT deductible_irpf_minor)<=1 THEN MAX(deductible_irpf_minor) END AS deductible_irpf_minor,
+  CASE WHEN COUNT(DISTINCT deductible_vat_minor)<=1 THEN MAX(deductible_vat_minor) END AS deductible_vat_minor,
+  MAX(include_modelo130) AS include_modelo130, MAX(include_modelo303) AS include_modelo303
+FROM tax_treatments x
+WHERE treatment_type <> 'invoice_review' OR NOT EXISTS (
+  SELECT 1 FROM tax_treatments preferred
+  WHERE preferred.transaction_id=x.transaction_id AND preferred.treatment_type <> 'invoice_review'
+)
+GROUP BY transaction_id
+"""
 
 
 class QueryService:
@@ -144,6 +162,48 @@ class QueryService:
                 query=query,
                 limit=min(max(limit, 1), 500),
             )
+
+    def quarter_totals(self, period_key: str) -> dict[str, Any]:
+        """Whole-register gross amounts, independent of list filters and tax calculations."""
+        period = self._validate_period(period_key)
+        income = {"known_amount_minor": 0, "missing_amount_count": 0}
+        expenses = income.copy()
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                f"""
+                SELECT t.entry_type, t.lifecycle_status, t.amount_eur_minor, t.amount_minor,
+                       t.original_currency, t.currency, tt.tax_code,
+                       EXISTS (SELECT 1 FROM amortization_entries ae
+                               WHERE ae.period_id = t.period_id
+                                 AND ae.recognition_transaction_id = t.transaction_id) AS recognition
+                FROM transactions t
+                JOIN periods p ON p.period_id = t.period_id
+                LEFT JOIN ({_REGISTER_TREATMENTS}) tt ON tt.transaction_id = t.transaction_id
+                WHERE p.period_key = ? AND p.period_type = 'quarter'
+                  AND (t.entry_type LIKE 'income%' OR t.entry_type LIKE 'expense%')
+                """,
+                (period,),
+            )
+            for row in rows:
+                if row["lifecycle_status"] not in REVIEWED_STATUSES:
+                    continue
+                # Register filters also include signed corrections such as expense_correction.
+                is_expense = row["entry_type"].startswith("expense")
+                if is_expense and is_amortization(row["tax_code"], bool(row["recognition"])):
+                    continue
+                bucket = expenses if is_expense else income
+                amount = transaction_amount_minor(dict(row))
+                if amount is None:
+                    bucket["missing_amount_count"] += 1
+                else:
+                    bucket["known_amount_minor"] += amount
+        incomplete = income["missing_amount_count"] or expenses["missing_amount_count"]
+        return {
+            "period": period,
+            "income": income,
+            "expenses": expenses,
+            "difference_minor": None if incomplete else income["known_amount_minor"] - expenses["known_amount_minor"],
+        }
 
     def expenses(
         self, period_key: str, *, query: str | None = None,
@@ -571,13 +631,7 @@ class QueryService:
             LEFT JOIN counterparties c ON c.counterparty_id = t.counterparty_id
             LEFT JOIN documents d ON d.document_id = t.document_id
             LEFT JOIN (
-                SELECT transaction_id,
-                  CASE WHEN COUNT(DISTINCT tax_code)=1 THEN MAX(tax_code) ELSE 'unknown' END AS tax_code,
-                  CASE WHEN COUNT(DISTINCT deductible_irpf_minor)<=1 THEN MAX(deductible_irpf_minor) END AS deductible_irpf_minor,
-                  CASE WHEN COUNT(DISTINCT deductible_vat_minor)<=1 THEN MAX(deductible_vat_minor) END AS deductible_vat_minor,
-                  MAX(include_modelo130) AS include_modelo130, MAX(include_modelo303) AS include_modelo303
-                FROM tax_treatments x WHERE treatment_type <> 'invoice_review' OR NOT EXISTS (SELECT 1 FROM tax_treatments preferred WHERE preferred.transaction_id=x.transaction_id AND preferred.treatment_type <> 'invoice_review')
-                GROUP BY transaction_id
+                {_REGISTER_TREATMENTS}
             ) tt ON tt.transaction_id=t.transaction_id
             LEFT JOIN validation_issues i
                 ON i.issue_status = 'open'
@@ -612,13 +666,7 @@ class QueryService:
                     if row["document_currency"] == "EUR" else None,
                     "ui_context": builder.transaction(row["transaction_id"]),
                     "amount_original": _minor_to_text(original_minor),
-                    "amount_eur": _minor_to_text(
-                        row["amount_eur_minor"]
-                        if row["amount_eur_minor"] is not None
-                        else row["amount_minor"]
-                        if effective_currency == "EUR"
-                        else None
-                    ),
+                    "amount_eur": _minor_to_text(transaction_amount_minor(row_dict)),
                     "fx_rate": fx_details.get(row["transaction_id"]),
                     "deductible_irpf_eur": _minor_to_text(
                         row["deductible_irpf_minor"]

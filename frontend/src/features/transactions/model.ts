@@ -34,6 +34,16 @@ export interface TransactionRow {
   asset_match_method?: string;
 }
 export type ExpenseKind = 'purchase' | 'amortization';
+export interface QuarterAmount {
+  known_amount_minor: number;
+  missing_amount_count: number;
+}
+export interface QuarterTotals {
+  period: string;
+  income: QuarterAmount;
+  expenses: QuarterAmount;
+  difference_minor: number | null;
+}
 export interface ExpensePage {
   as_of: string;
   view_revision: string;
@@ -42,10 +52,7 @@ export interface ExpensePage {
   next_offset: number;
   matching_counts: Record<ExpenseKind, number>;
   period_counts: Record<ExpenseKind, number>;
-  summary: Record<
-    ExpenseKind,
-    { reviewed_total: { amount_eur: Amount; missing_amount_count: number } }
-  >;
+  summary: Record<ExpenseKind, { reviewed_total: QuarterAmount & { amount_eur: Amount } }>;
 }
 export interface TransactionListContext {
   kind: 'income' | 'expense';

@@ -41,8 +41,16 @@ function expensePage(
     matching_counts: { purchase: 2, amortization: 0 },
     period_counts: { purchase: 2, amortization: 0 },
     summary: {
-      purchase: { reviewed_total: { amount_eur: '180.00', missing_amount_count: 0 } },
-      amortization: { reviewed_total: { amount_eur: '0.00', missing_amount_count: 0 } },
+      purchase: {
+        reviewed_total: {
+          amount_eur: '180.00',
+          known_amount_minor: 18000,
+          missing_amount_count: 0,
+        },
+      },
+      amortization: {
+        reviewed_total: { amount_eur: '0.00', known_amount_minor: 0, missing_amount_count: 0 },
+      },
     },
   };
 }
@@ -137,12 +145,15 @@ test('expense paging restarts a changed revision and search preserves the detail
     });
   });
   await page.goto('/expenses?period=2026-Q3');
+  await expect(page.locator('.quarter-totals strong')).toContainText('180,00');
   await page.locator('#expense-more').click();
   await expect(page.locator('#expense-results tbody tr')).toHaveCount(2);
   await expect(page.locator('#expense-results')).toContainText('New 0');
   expect(offsets).toEqual([0, 1, 0, 1]);
+  await expect(page.locator('.quarter-totals strong')).toContainText('180,00');
   await page.locator('#expense-search').fill('Synthetic query');
   await expect(page).toHaveURL(/q=Synthetic\+query/);
+  await expect(page.locator('.quarter-totals strong')).toContainText('180,00');
   await expect(page.locator('#expense-results tbody tr')).toHaveCount(1);
   await expect(page.locator('.expense-document-link').first()).toHaveAttribute(
     'href',
@@ -184,4 +195,75 @@ test('expense refresh retains expanded rows, defers during help, and disposes po
   const before = requests;
   await page.clock.fastForward(60000);
   expect(requests).toBe(before);
+});
+
+test('quarter totals agree across registers and taxes, including a missing conversion', async ({
+  page,
+}) => {
+  await page.route('**/api/bootstrap', async (route) => {
+    const data = await (await route.fetch()).json();
+    await route.fulfill({
+      json: {
+        ...data,
+        periods: ['2026-Q3', '2026-Q2'].map((period_key) => ({ period_key, status: 'open' })),
+      },
+    });
+  });
+  const total = page.locator('.quarter-totals dd');
+  await page.goto('/income?period=2026-Q3');
+  await expect(total).toContainText('€');
+  const income = await total.innerText();
+  await page.locator('#transaction-search').fill('absent synthetic counterparty');
+  await expect(page.locator('#transactions-table .empty-state')).toBeVisible();
+  await expect(total).toHaveText(income);
+  await page.locator('a[data-view="expenses"]').click();
+  await expect(total).toContainText('без суммы в EUR');
+  const expenses = await total.innerText();
+  await page.locator('a[data-view="taxes"]').click();
+  const values = page.locator('.quarter-breakdown dd');
+  await expect(values).toHaveText([income, expenses, '—'], { useInnerText: true });
+  await page.locator('#period-select').selectOption('2026-Q2');
+  await expect(values).toHaveText(['0,00 €', '0,00 €', '0,00 €']);
+});
+
+test('quarter totals retry independently and reflow at phone width', async ({ page }) => {
+  let failed = false;
+  await page.route('**/api/quarter-totals?**', (route) => {
+    if (!failed) {
+      failed = true;
+      return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+    }
+    return route.fulfill({
+      json: {
+        period: '2026-Q3',
+        income: { known_amount_minor: 10000, missing_amount_count: 0 },
+        expenses: { known_amount_minor: 12005, missing_amount_count: 0 },
+        difference_minor: -2005,
+      },
+    });
+  });
+  await page.goto('/taxes?period=2026-Q3');
+  await expect(page.locator('.tax-hero')).toBeVisible();
+  await page.locator('.quarter-breakdown button').click();
+  const summary = page.locator('.quarter-breakdown');
+  await expect(summary.locator('dd')).toHaveText(['100,00 €', '120,05 €', '-20,05 €']);
+  for (const [locale, label] of [
+    ['ru', 'Разница до налогов'],
+    ['en', 'Difference before tax'],
+    ['es', 'Diferencia antes de impuestos'],
+  ]) {
+    await page.locator('[data-locale="' + locale + '"]').click();
+    await expect(summary).toContainText(label);
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 980 });
+      const rows = await summary
+        .locator('dt')
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
+      expect(new Set(rows).size).toBe(width === 375 ? 3 : 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.setViewportSize({ width: 1280, height: 980 });
+    }
+  }
 });
