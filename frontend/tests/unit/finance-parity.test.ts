@@ -20,6 +20,36 @@ for (const row of expected)
       expect(presentation.formSubtitle(value.form, value.obligation)).toBe(value.subtitle);
     }
   });
+test('a filed subtotal fills only an undetermined headline and never replaces an estimate', () => {
+  const { taxHeadlineModel } = createFinancePresentation('en');
+  const past = { phase: 'past' };
+  const summary = { settlement_status: 'undetermined', filed_payable_minor: 4217 };
+  for (const amount of [0, 4217]) {
+    expect(taxHeadlineModel(past, { ...summary, filed_payable_minor: amount })).toMatchObject({
+      label: 'Amount due on filed returns',
+      amount,
+    });
+  }
+  expect(taxHeadlineModel(past, { ...summary, estimated_payable_minor: 5069 })).toMatchObject({
+    label: 'Estimated amount due',
+    amount: 5069,
+  });
+  expect(taxHeadlineModel(past, { ...summary, filed_payable_minor: null }).amount).toBeNull();
+  for (const status of [
+    'paid',
+    'partially_paid',
+    'overpaid',
+    'payment_unconfirmed',
+    'evidence_unavailable',
+    'not_started',
+  ]) {
+    const settled = { settlement_status: status, total_confirmed_paid_minor: 1234 };
+    expect(taxHeadlineModel(past, { ...summary, ...settled })).toEqual(
+      taxHeadlineModel(past, settled),
+    );
+  }
+});
+
 test('depreciation retries keep their request ID without storage and rotate on a new version', () => {
   let generated = 0;
   const denied = () => {

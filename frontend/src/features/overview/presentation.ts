@@ -139,6 +139,17 @@ export function createFinancePresentation(locale: Locale) {
         tone: 'accent',
       };
     }
+    if (status === 'undetermined' && summary?.filed_payable_minor != null) {
+      const unconfirmed = Object.values(summary.forms ?? {}).some(
+        (form) => form.settlement_status === 'payment_unconfirmed',
+      );
+      return {
+        label: t('taxes.filedPayable'),
+        amount: summary.filed_payable_minor,
+        detail: unconfirmed ? taxSettlementLabel('payment_unconfirmed') : '',
+        tone: 'pending',
+      };
+    }
     if (status === 'undetermined') {
       return {
         label: t('taxes.headlineUndetermined'),

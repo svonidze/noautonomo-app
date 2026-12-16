@@ -72,9 +72,8 @@ async function refresh() {
 const p = computed(() => createFinancePresentation(locale.value));
 const summary = computed(() => data.value?.tax_summary);
 const headline = computed(() => p.value.taxHeadlineModel(data.value?.period_state, summary.value));
-const estimateOnly = computed(
-  () =>
-    summary.value?.total_payable_minor == null && summary.value?.estimated_payable_minor != null,
+const showSubtotal = computed(
+  () => summary.value?.settlement_status === 'undetermined' && headline.value.amount != null,
 );
 // A quarter that has not started has no calculation by design: no «Рассчитать» anywhere.
 const future = computed(
@@ -100,7 +99,7 @@ const pendingCodes = computed(
   () => summary.value?.unresolved_obligations ?? undecided.value.map((row) => row.obligation_code),
 );
 const excludedCodes = computed(() => {
-  if (!estimateOnly.value) return [];
+  if (!showSubtotal.value) return [];
   const missing = Object.entries(summary.value?.forms ?? {})
     .filter(([, row]) => formPayment(row) == null)
     .map(([code]) => code);
@@ -157,7 +156,7 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
         </button>
       </div>
       <div v-if="summary && data.period_state?.phase !== 'future'" class="tax-summary-facts">
-        <template v-if="estimateOnly">
+        <template v-if="showSubtotal">
           <div v-for="code in ['130', '303']" :key="code">
             <span>{{ t(code === '130' ? 'dashboard.irpfLine' : 'dashboard.ivaLine') }}</span>
             <strong>{{ money(formPayment(summary.forms?.[code])) }}</strong>
@@ -171,7 +170,7 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
           <span>{{ t('taxes.confirmedDebit') }}</span
           ><strong>{{ money(Number(summary.total_confirmed_paid_minor || 0)) }}</strong>
         </div>
-        <div v-if="!estimateOnly">
+        <div v-if="!showSubtotal">
           <span>{{
             t(Number(summary.overpaid_minor || 0) > 0 ? 'taxes.overpayment' : 'taxes.remaining')
           }}</span

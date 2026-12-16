@@ -31,6 +31,7 @@
   "taxes.estimateAsOf": "По данным на {date}",
   "taxes.excludedReturns": "В расчет не вошли суммы по Modelo {forms}.",
   "taxes.evidenceUnavailableDetail": "Запись об оплате есть, но её подтверждение неполное.",
+  "taxes.filedPayable": "По поданным декларациям к уплате",
   "taxes.filedValuesUnavailable": "Декларация подана, но значения в сохранённой копии поданной декларации недоступны.",
   "taxes.filedValuesUnavailableExtract": "Декларация подана, но значения не удалось извлечь из сохранённой копии поданной декларации.",
   "taxes.filedValuesUnavailablePdf": "Декларация подана, но PDF сохранённой копии поданной декларации не удалось прочитать.",

@@ -147,6 +147,61 @@ test('tax payable zero and carry-forward retain distinct meanings through locale
   await expect(iva.locator('details')).toHaveAttribute('open', '');
   await expect(iva.locator('.tax-form-amount > strong')).toContainText('0,00');
 });
+test('filed amounts remain visible with a separate pending return and no confirmed debit', async ({
+  page,
+}) => {
+  const filed = { determination: 'due', filing_status: 'filed' };
+  await page.route('**/api/taxes?**', (route) =>
+    route.fulfill({
+      json: {
+        period: '2026-Q3',
+        period_state: { phase: 'past' },
+        obligations: [
+          { obligation_code: '130', ...filed },
+          { obligation_code: '303', ...filed },
+          { obligation_code: '111', determination: 'unknown' },
+        ],
+        tax_forms: {
+          modelo130: { form_code: '130', display_state: 'filed', values: { '19': '42.17' } },
+          modelo303: { form_code: '303', display_state: 'filed', values: { '71': '-8.52' } },
+        },
+        tax_summary: {
+          settlement_status: 'undetermined',
+          total_payable_minor: null,
+          total_confirmed_paid_minor: 0,
+          estimated_payable_minor: null,
+          filed_payable_minor: 4217,
+          unresolved_obligations: ['111'],
+          forms: {
+            '130': { ...filed, settlement_status: 'payment_unconfirmed', payable_minor: 4217 },
+            '303': { ...filed, settlement_status: 'no_payment_required', payable_minor: 0 },
+          },
+        },
+      },
+    }),
+  );
+  await page.goto('/taxes?period=2026-Q3');
+  const hero = page.locator('.tax-hero');
+  const warning = page.locator('.tax-hero + .tax-filing-warning');
+  await expect(hero.locator('h2')).toHaveText('По поданным декларациям к уплате');
+  await expect(hero.locator('.tax-hero-copy > strong')).toContainText('42,17');
+  await expect(hero.locator('.tax-summary-facts strong')).toHaveText([/42,17/, /0,00/, /0,00/]);
+  await expect(hero).toContainText('Оплата не подтверждена');
+  await expect(hero).not.toContainText('111');
+  await expect(warning).toContainText('Modelo 111');
+  await page.locator('[data-locale="en"]').click();
+  await expect(hero.locator('h2')).toHaveText('Amount due on filed returns');
+  await page.locator('[data-locale="es"]').click();
+  await expect(hero.locator('h2')).toHaveText(
+    'Importe a pagar según las declaraciones presentadas',
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(hero.locator('.tax-hero-copy > strong')).toContainText('42,17');
+  await expect(warning).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});
 test('a zero estimate stays visible above the separate filing warning', async ({ page }) => {
   const form = {
     determination: 'unknown',

@@ -36,6 +36,7 @@ export interface FormView {
 export interface TaxSummary {
   settlement_status?: string;
   estimated_payable_minor?: number | null;
+  filed_payable_minor?: number | null;
   total_payable_minor?: number | null;
   total_confirmed_paid_minor?: number | null;
   outstanding_minor?: number | null;

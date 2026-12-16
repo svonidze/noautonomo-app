@@ -769,6 +769,7 @@ def test_taxes_estimate_survives_pending_filing_decisions(
     summary = LocalAccountingApp(config).taxes("2026-Q3", as_of=date(2026, 8, 15))["tax_summary"]
 
     assert summary["estimated_payable_minor"] == expected
+    assert summary["filed_payable_minor"] is None
     assert summary["calculated_as_of"] == ("2026-08-12" if expected is not None else None)
     assert summary["settlement_status"] == "undetermined"
     assert summary["total_payable_minor"] is None
@@ -796,13 +797,58 @@ def test_taxes_estimate_respects_filed_and_exempt_returns(tmp_path: Path) -> Non
     app = LocalAccountingApp(config)
     summary = app.taxes("2026-Q3", as_of=date(2026, 10, 15))["tax_summary"]
     assert summary["estimated_payable_minor"] == 1734
+    assert summary["filed_payable_minor"] == 1234
     assert summary["forms"]["130"]["estimated_payable_minor"] is None
     assert summary["unresolved_obligations"] == ["303", "349"]
     with LedgerDB.open(config.database) as db:
         db.add_obligation(period_key="2026-Q3", obligation_code="303", determination="not_due")
     exempt = app.taxes("2026-Q3", as_of=date(2026, 10, 15))["tax_summary"]
     assert exempt["estimated_payable_minor"] is None
+    assert exempt["filed_payable_minor"] == 1234
     assert exempt["forms"]["303"]["estimated_payable_minor"] is None
+
+
+@pytest.mark.parametrize(
+    "irpf,iva,expected",
+    [
+        ("42.17", "-8.52", 4217),
+        ("42.17", "8.52", 5069),
+        ("0.00", "-8.52", 0),
+        ("42.17", None, 4217),
+        (None, "8.52", 852),
+        (None, None, None),
+    ],
+)
+def test_filed_subtotal_with_pending_return_and_no_preview(
+    tmp_path: Path,
+    irpf: str | None,
+    iva: str | None,
+    expected: int | None,
+) -> None:
+    config = _config(tmp_path)
+    period = "2026-Q1"
+    with LedgerDB.initialize(config.database) as db:
+        db.add_obligation(period_key=period, obligation_code="111", determination="unknown")
+        for code, box, amount in [("130", "19", irpf), ("303", "71", iva)]:
+            db.add_obligation(period_key=period, obligation_code=code, filing_status="filed")
+            db.create_filing_snapshot(
+                period,
+                filed_on="2026-04-09",
+                status="baseline",
+                form_code=code,
+                payload=_snapshot_payload(code, values={box: amount} if amount is not None else {}),
+            )
+
+    summary = LocalAccountingApp(config).taxes(period, as_of=date(2026, 5, 1))["tax_summary"]
+    assert summary["filed_payable_minor"] == expected
+    assert summary["unresolved_obligations"] == ["111"]
+    assert summary["estimated_payable_minor"] is None
+    assert summary["calculated_as_of"] is None
+    assert summary["total_payable_minor"] is None
+    assert summary["total_confirmed_paid_minor"] == 0
+    assert summary["outstanding_minor"] is None
+    assert summary["overpaid_minor"] is None
+    assert summary["settlement_status"] == "undetermined"
 
 
 def test_taxes_summary_never_calls_a_filed_return_paid_without_evidence(
@@ -873,6 +919,7 @@ def test_taxes_summary_never_calls_a_filed_return_paid_without_evidence(
     assert after_payment["total_confirmed_paid_minor"] == 263912
     assert after_payment["outstanding_minor"] == 0
     assert after_payment["settlement_status"] == "paid"
+    assert after_payment["filed_payable_minor"] == before_payment["filed_payable_minor"] == 263912
 
 
 @pytest.mark.parametrize(
@@ -933,6 +980,7 @@ def test_taxes_summary_exposes_partial_payment_and_overpayment(
         "2026-Q2", as_of=date(2026, 9, 4)
     )["tax_summary"]
     assert summary["settlement_status"] == expected_status
+    assert summary["filed_payable_minor"] == 263912
     assert summary["outstanding_minor"] == expected_outstanding
     assert summary["overpaid_minor"] == expected_overpaid
 
@@ -961,6 +1009,7 @@ def test_taxes_summary_keeps_future_and_unknown_amounts_distinct_from_zero(
     assert future["period_state"]["phase"] == "future"
     assert future["tax_summary"]["total_payable_minor"] is None
     assert future["tax_summary"]["estimated_payable_minor"] is None
+    assert future["tax_summary"]["filed_payable_minor"] is None
     assert future["tax_summary"]["forms"]["130"]["estimated_payable_minor"] is None
     assert future["tax_summary"]["settlement_status"] == "not_started"
 
