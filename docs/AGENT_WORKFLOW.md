@@ -109,6 +109,42 @@ hash was available and matched. Run `period dashboard PERIOD --out-dir PRIVATE_D
 an explicit calculation/cache refresh is part of the task. A failed refresh is
 not a reason to post again.
 
+## Income over HTTPS
+
+Run `scripts/accounting_api.py` from a machine that can reach the private service.
+It uses Python 3.11 or newer and obtains its session from the configured HTTPS
+origin. The session cookie stays in memory. In this example `accounting_url`
+is the private service origin, and `private_dir` is an existing directory
+outside Git containing the invoice PDF and its facts JSON. The facts use the
+intake fields above, with string values and amounts in the original currency.
+
+```bash
+python3 scripts/accounting_api.py --base-url "$accounting_url" list --period 2026-Q3
+python3 scripts/accounting_api.py --base-url "$accounting_url" intake "$private_dir/invoice.pdf" --facts "$private_dir/facts.json"
+python3 scripts/accounting_api.py --base-url "$accounting_url" review "$transaction_id" --out "$private_dir/review.json"
+```
+
+Use the transaction ID returned by intake. Review the saved source facts and
+the ECB suggestion, then edit `packet.decision` in the saved work item. Set the
+outcome to `approve` only after review. The client sends the reviewed ECB
+suggestion with the decision. For EUR or a previously recorded rate it uses
+the saved accounting context. If the official lookup still fails after a retry,
+the client preserves the work item and stops confirmation. Handle documented
+bank settlement through the existing review workflow.
+
+```bash
+python3 scripts/accounting_api.py --base-url "$accounting_url" confirm --input "$private_dir/review.json"
+python3 scripts/accounting_api.py --base-url "$accounting_url" preview --period 2026-Q3
+python3 scripts/accounting_api.py --base-url "$accounting_url" post "$transaction_id" --period 2026-Q3 --expected-row-version "$ready_version"
+python3 scripts/accounting_api.py --base-url "$accounting_url" show "$transaction_id"
+```
+
+Use the selected row's `expected_row_version` from preview. Run `post` only
+within the authorized scope. After a response is lost, the client reads the
+saved record or shows intake candidates for reconciliation. Check the original
+and latest state before repeating an uncertain write. Keep PDF, facts and
+review files in private storage.
+
 ## Expense and equipment
 
 Use the same intake route with `kind: expense_invoice`. Read the exact private
