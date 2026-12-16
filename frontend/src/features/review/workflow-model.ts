@@ -63,6 +63,7 @@ export interface WorkflowDraft {
   current_snapshot_hash: string;
   editable: boolean;
   conflict: boolean;
+  recipient_issue?: { code: string; message: string };
   source: {
     assets: unknown[];
     transaction?: { lifecycle_status?: string };

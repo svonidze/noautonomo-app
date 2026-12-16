@@ -10,6 +10,7 @@ import json
 from .. import expense_workflow
 from ..expense_workflow import ExpenseWorkflowError
 from ..fx_reference import FXReferenceError, fetch_eur_rate
+from ..incoming_invoice import check_recipient
 from ..ledger_db import LedgerDbError, open as open_ledger_db
 from ..review_packet import (
     ReviewPacketError,
@@ -66,6 +67,12 @@ class InvoiceService:
             state = json.loads(json.dumps(result["source"]))
             facts = result["payload"]["facts"]
             tx = state["transaction"]
+            if result["editable"]:
+                recipient = check_recipient(db.connection, {
+                    **tx, "business_activity_id": facts["business_activity_id"],
+                }, defer_ocr=True)
+                if not recipient.allowed and recipient.code != "deferred":
+                    result["recipient_issue"] = {"code": recipient.code, "message": recipient.message}
             if facts["currency"] != (tx.get("original_currency") or tx["currency"]) or facts["transaction_date"] != tx["transaction_date"] or facts["gross_minor"] != tx.get("amount_original_minor"):
                 tx["fx_rate_id"] = None
                 state["fx"] = None

@@ -527,21 +527,43 @@ const factPaths: Record<string, string> = {
 };
 const remaining = computed<RemainingItem[]>(() => {
   if (!draft.value || !payload.value) return [];
-  const items = draft.value.source.issues.map((issue) => {
-    const key = `issues.messages.${issue.issue_code}`;
-    return {
-      id: fieldId(
-        MANUAL_ISSUES.includes(issue.issue_code) ? 'manual_review_reason' : 'decision.reason',
-      ),
-      text: formatMessage(messageIds.includes(key) ? key : 'issues.default', {}, locale.value),
-    };
-  });
+  const manualReason = payload.value.manual_review_reason;
+  const manualReviewed =
+    payload.value.decision.document_valid === true &&
+    typeof manualReason === 'string' &&
+    !!manualReason.trim();
+  const items = draft.value.source.issues
+    .filter((issue) => !manualReviewed || !MANUAL_ISSUES.includes(issue.issue_code))
+    .map((issue) => {
+      const key = `issues.messages.${issue.issue_code}`;
+      return {
+        id: fieldId(
+          MANUAL_ISSUES.includes(issue.issue_code) ? 'manual_review_reason' : 'decision.reason',
+        ),
+        text: formatMessage(messageIds.includes(key) ? key : 'issues.default', {}, locale.value),
+      };
+    });
+  const recipient = draft.value.recipient_issue;
+  if (recipient) {
+    const key = `errors.invoiceRecipient.${recipient.code}`;
+    items.unshift({
+      id: 'wf-original',
+      text: messageIds.includes(key) ? formatMessage(key, {}, locale.value) : recipient.message,
+    });
+  }
   if (payload.value.decision.tax_treatment.rate_basis_points == null)
     items.push({
       id: fieldId('decision.tax_treatment.rate_basis_points'),
       text: t('workflow.remaining.ivaRate'),
     });
-  const rate = payload.value.facts.currency !== 'EUR' && !payload.value.fx;
+  const facts = payload.value.facts;
+  const savedFacts = draft.value.payload.facts;
+  const existingRate =
+    draft.value.fx_suggestion?.status === 'existing' &&
+    facts.currency === savedFacts.currency &&
+    facts.transaction_date === savedFacts.transaction_date &&
+    facts.gross_minor === savedFacts.gross_minor;
+  const rate = facts.currency !== 'EUR' && !payload.value.fx && !existingRate;
   if (rate) items.push({ id: fxTarget.value, text: t('workflow.remaining.rate') });
   for (const name of stale.value ? [] : (proposal.value?.missing ?? []))
     if (!(rate && name === 'eur_amount'))
@@ -704,7 +726,9 @@ const supplierHidden = (party: Counterparty) =>
       <div class="wf-layout" :class="{ 'wf-layout-compact': !previewable }">
         <aside class="panel wf-source">
           <h3>{{ t('workflow.sourceTitle') }}</h3>
-          <a :href="sourceUrl" target="_blank" rel="noreferrer">{{ t('common.openDocument') }}</a
+          <a id="wf-original" :href="sourceUrl" target="_blank" rel="noreferrer">{{
+            t('common.openDocument')
+          }}</a
           ><DocumentPreview
             v-if="previewable"
             :services="context.services"

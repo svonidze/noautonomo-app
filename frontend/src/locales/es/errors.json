@@ -6,5 +6,14 @@
   "errors.deduction_exceeds_rule": "La deducción de IRPF o IVA supera el límite de la regla. Introduce el importe propuesto o uno menor, o selecciona ninguna regla.",
   "errors.deduction_rule_unknown": "La regla de deducción seleccionada no está en el catálogo de esta versión. Elige otra regla o ninguna.",
   "errors.deduction_out_of_scope": "La regla de deducción seleccionada no cubre este gasto. Selecciona ninguna regla e introduce los importes manualmente.",
-  "errors.deduction_rule_conflict": "La regla de deducción cambió sin una nueva fecha de catálogo. La contabilización se ha detenido hasta corregir el catálogo; contacta con el operador."
+  "errors.deduction_rule_conflict": "La regla de deducción cambió sin una nueva fecha de catálogo. La contabilización se ha detenido hasta corregir el catálogo; contacta con el operador.",
+  "errors.invoiceRecipient.buyer_missing": "No se pudieron identificar los datos del destinatario en la factura. Abre el original y comprueba que contenga tus datos.",
+  "errors.invoiceRecipient.missing": "Para verificar al destinatario, debe coincidir el NIF español o bien el nombre completo y el domicilio español confirmado.",
+  "errors.invoiceRecipient.tax_id_conflict": "El NIF español del destinatario en la factura no coincide con el del perfil fiscal.",
+  "errors.invoiceRecipient.name_conflict": "El nombre del destinatario en la factura no coincide con el del perfil fiscal.",
+  "errors.invoiceRecipient.address_conflict": "No se pudo verificar el domicilio español del destinatario en la factura.",
+  "errors.invoiceRecipient.profile_missing": "Se necesita un perfil fiscal español para verificar al destinatario.",
+  "errors.invoiceRecipient.source_missing": "El original de la factura no está disponible. Comprueba el archivo adjunto.",
+  "errors.invoiceRecipient.source_changed": "El original de la factura no coincide con la copia archivada. Comprueba el archivo adjunto.",
+  "errors.invoiceRecipient.unreadable": "No se pudo leer el original. Solicita al proveedor una copia legible."
 }

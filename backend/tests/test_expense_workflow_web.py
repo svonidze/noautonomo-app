@@ -13,6 +13,7 @@ from autonomo_taxes.ledger_db import open as open_db
 from autonomo_taxes.local_web import LocalWebConfig
 from autonomo_test_support.expense_workflow import setup_draft
 from autonomo_test_support.local_web_guided import _Server
+from autonomo_test_support.review_confirm import write_buyer_invoice
 
 
 def test_authenticated_http_expense_workflow_and_follow_up_failure(tmp_path,monkeypatch):
@@ -118,6 +119,33 @@ def test_deduction_rule_failure_carries_a_translation_key(tmp_path,monkeypatch):
         error=json.loads(body)
         assert (status,error['code'],error['message_code'])==(400,'deduction_exceeds_rule','errors.deduction_exceeds_rule')
     finally:server.close()
+
+
+def test_draft_reports_recipient_problem_before_preview(tmp_path, monkeypatch):
+    fixture, _ = setup_draft(tmp_path)
+    config = LocalWebConfig(
+        project_root=REPO_ROOT, database=fixture['database'],
+        inbox_root=tmp_path / 'inbox', archive_root=tmp_path / 'archive',
+        cache_root=tmp_path / 'cache',
+        static_root=REPO_ROOT / 'packages/ui/src/autonomo_taxes_ui/dist',
+    )
+    with open_db(config.database) as db:
+        source = Path(db.connection.execute('SELECT source_path FROM documents').fetchone()[0])
+        write_buyer_invoice(source, details=('NIF: TEST-OTHER-BUYER',))
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        db.connection.execute('UPDATE documents SET source_hash=?', (digest,))
+        db.connection.commit()
+    server = _Server(config, monkeypatch, ecb=None)
+    try:
+        status, _, body = server.request('GET', '/api/expense-workflows/' + fixture['transaction_id'])
+        assert status == 200
+        issue = json.loads(body)['recipient_issue']
+        assert issue['code'] == 'tax_id_conflict'
+        assert 'TEST-OTHER-BUYER' not in issue['message']
+        with open_db(config.database) as db:
+            assert db.connection.execute('SELECT COUNT(*) FROM invoice_recipient_checks').fetchone()[0] == 0
+    finally:
+        server.close()
 
 
 pytestmark = pytest.mark.web

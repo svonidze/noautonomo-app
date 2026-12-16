@@ -17,6 +17,9 @@ PROFILE = {
     ("Example Taxpayer\nNIF/CIF: X0000000A", "tax_id"),
     ("Example Taxpayer\nNIF/NIE: ES X0000000A", "tax_id"),
     ("Example Taxpayer\nDNI: X0000000A", "tax_id"),
+    ("Example Taxpayer\nVAT Reg. No.: ESX0000000A", "tax_id"),
+    ("Taxpayer, Example\nNIF: X0000000A", "tax_id"),
+    ("Taxpayer Example\nCalle Example 7\n28080 Example City\nSpain", "name_conflict"),
     ("Example Taxpayer\nCalle Example 7\n28080 Example City\nSpain", "name_address"),
     ("Example Taxpayer\nCalle Example 7\n28080 Example City, Spain", "name_address"),
     ("Example Taxpayer\nNIF: X0000000A\nCalle Otra 12\n28001 Madrid, España", "tax_id"),
@@ -36,7 +39,41 @@ def test_match_buyer_in_its_own_block(buyer, result):
 
 
 def test_supplier_nif_does_not_identify_buyer():
-    assert match_recipient("Supplier Example\nNIF: X0000000A", PROFILE)[0] == "missing"
+    assert match_recipient("Supplier Example\nNIF: X0000000A", PROFILE)[0] == "buyer_missing"
+
+
+@pytest.mark.parametrize("label", ["Customer:", "Buyer", "Recipient:"])
+def test_recognizes_alternate_recipient_labels(label):
+    text = f"Supplier Example\n{label}\nExample Taxpayer\nNIF: ESX0000000A\nInvoice date: 2025-03-05"
+    assert match_recipient(text, PROFILE)[0] == "tax_id"
+
+
+@pytest.mark.parametrize(("name", "country", "tax_id", "result"), [
+    ("Example Taxpayer", "Spain", "ESX0000000A", "tax_id"),
+    ("Taxpayer Example", "Spain", "ESX0000000A", "tax_id"),
+    ("Another Buyer", "Spain", "ESX0000000A", "name_conflict"),
+    ("Example Taxpayer", "Spain", "ESY0000000B", "tax_id_conflict"),
+    ("Example Taxpayer", "Portugal", "ESX0000000A", "buyer_missing"),
+])
+def test_postal_recipient_with_customer_vat_metadata(name, country, tax_id, result):
+    text = (
+        "Synthetic Supplier GmbH · Sample Street · Germany\n"
+        f"{name}\nCalle Example 7\n28080 Example City\n{country}\n"
+        "Tel.: 0000\nCustomer ID: SYNTH-CUSTOMER\n"
+        f"VAT Reg. No.: {tax_id}\nInvoice no.: SYNTH-001\nInvoice date: 2025-03-05\n"
+        "Total EUR 10.00\nVAT Reg. No.: DE-TEST-TAX-ID\n"
+        f"Customer ID: SYNTH-CUSTOMER\nVAT Reg. No.: {tax_id}\nInvoice date: 2025-03-05\n"
+    )
+    assert match_recipient(text, PROFILE)[0] == result
+
+
+def test_postal_fallback_does_not_use_supplier_vat_or_guess_between_addresses():
+    header = "Synthetic Supplier GmbH\nExample Taxpayer\nCalle Example 7\n28080 Example City\nSpain\n"
+    assert match_recipient(header + "Customer ID: SYNTH\nInvoice date: 2025-03-05\n"
+                           "VAT Reg. No.: ESX0000000A", PROFILE)[0] == "buyer_missing"
+    second_postal_block = "Another Buyer\nCalle Other 4\n28080 Example City\nSpain\n"
+    assert match_recipient(header + second_postal_block + "Customer ID: SYNTH\n"
+                           "VAT Reg. No.: ESX0000000A\nInvoice date: 2025-03-05", PROFILE)[0] == "buyer_missing"
 
 
 def test_invoice_date_ignores_payment_and_service_dates():

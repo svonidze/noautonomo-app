@@ -6,5 +6,14 @@
   "errors.deduction_exceeds_rule": "The IRPF or IVA deduction is above the rule''s ceiling. Enter the proposal or less, or choose no rule.",
   "errors.deduction_rule_unknown": "The selected deduction rule is not in this version''s catalog. Choose another rule or no rule.",
   "errors.deduction_out_of_scope": "The selected deduction rule does not cover this expense. Choose no rule and enter the amounts manually.",
-  "errors.deduction_rule_conflict": "The deduction rule changed without a new catalog date. Posting is stopped until the catalog is fixed; contact the operator."
+  "errors.deduction_rule_conflict": "The deduction rule changed without a new catalog date. Posting is stopped until the catalog is fixed; contact the operator.",
+  "errors.invoiceRecipient.buyer_missing": "Could not identify the recipient in the invoice. Open the original and check that it contains your details.",
+  "errors.invoiceRecipient.missing": "Recipient verification requires a matching Spanish tax ID or both your full name and confirmed Spanish address.",
+  "errors.invoiceRecipient.tax_id_conflict": "The recipient’s Spanish tax ID on the invoice differs from the one in the taxpayer profile.",
+  "errors.invoiceRecipient.name_conflict": "The recipient’s name on the invoice differs from the name in the taxpayer profile.",
+  "errors.invoiceRecipient.address_conflict": "The recipient’s Spanish address on the invoice could not be verified.",
+  "errors.invoiceRecipient.profile_missing": "A Spanish taxpayer profile is required to verify the recipient.",
+  "errors.invoiceRecipient.source_missing": "The original invoice is unavailable. Check the attachment.",
+  "errors.invoiceRecipient.source_changed": "The original invoice differs from the archived copy. Check the attachment.",
+  "errors.invoiceRecipient.unreadable": "The original invoice text could not be read. Obtain a readable copy from the supplier."
 }
