@@ -104,6 +104,21 @@
 ## Open questions
 - None for this iteration. Creating new depreciation operations is a separate accounting workflow.
 
+## Quarter totals in the registers and Taxes
+
+- Show the full quarter beside the period heading on Income and Expenses.
+  On Taxes, show income, expenses and their signed difference before tax
+  between the settlement notices and form cards. Stack the figures on phones.
+- Use gross transaction amounts in EUR including IVA for posted, snapshot and
+  approved rows of the selected quarter, including future approved rows.
+  Count equipment purchases once and keep depreciation in its own section.
+  Search, pagination and the income list limit do not affect these figures.
+- `GET /api/quarter-totals?period=YYYY-Qn` returns known cents and missing
+  counts per side. Expenses reuses the register's purchase reviewed total.
+  Show known amounts with a missing count and leave the difference unavailable
+  if either side is incomplete. An empty quarter has three known zeros.
+  These display figures do not affect tax calculations or settlement.
+
 ## Counterparty list and detail
 
 - The list's primary action is opening `/contacts/{id}`. Names are real links

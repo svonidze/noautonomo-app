@@ -6,6 +6,7 @@ import { ApiError } from '../../core/http.ts';
 import { errorMessage } from '../../core/error-message.ts';
 import ChartHost from '../../charts/ChartHost.vue';
 import TermHelp from '../../components/TermHelp.vue';
+import QuarterTotals from './QuarterTotals.vue';
 import ExpenseTable from './ExpenseTable.vue';
 import IncomeTable from './IncomeTable.vue';
 import { createExpensePager } from './expense-pager.ts';
@@ -15,12 +16,14 @@ import {
   type TransactionListContext,
   type TransactionRow,
   type ExpensePage,
+  type QuarterAmount,
 } from './model.ts';
 const props = defineProps<{ context: TransactionListContext }>();
 const { locale, t } = useLocale();
 const query = ref(props.context.query),
   search = ref<HTMLInputElement>();
 const page = shallowRef<ExpensePage>(),
+  purchase = shallowRef<QuarterAmount>(),
   income = shallowRef<TransactionRow[]>([]);
 const busy = ref(false),
   error = shallowRef<unknown>();
@@ -53,6 +56,7 @@ async function load(append = false, refresh = false) {
       )
         return;
       page.value = result;
+      purchase.value = result.summary.purchase.reviewed_total;
     } else {
       const params = new URLSearchParams({ period: context.period, entry_type: 'income' });
       if (query.value.trim()) params.set('q', query.value.trim());
@@ -86,6 +90,7 @@ watch(
     );
     query.value = context.query;
     page.value = undefined;
+    purchase.value = undefined;
     income.value = [];
     void load();
   },
@@ -137,7 +142,17 @@ function copy(row: TransactionRow) {
 <template>
   <div>
     <div class="table-toolbar" :class="{ 'expense-toolbar': expense }">
-      <h2>{{ t('transactions.periodTitle', { period: formatPeriod(context.period, locale) }) }}</h2>
+      <div>
+        <h2>
+          {{ t('transactions.periodTitle', { period: formatPeriod(context.period, locale) }) }}
+        </h2>
+        <QuarterTotals
+          :view="context.kind"
+          :period="context.period"
+          :request="context.services.request"
+          :purchase="purchase"
+        />
+      </div>
       <div class="toolbar-filters">
         <label v-if="expense"
           ><span>{{ t('expense.search') }}</span

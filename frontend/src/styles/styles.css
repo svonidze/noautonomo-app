@@ -731,6 +731,29 @@ a.secondary-button {
   font-size: 1rem;
 }
 
+.quarter-totals dl, .quarter-totals dd { margin: 0; }
+.quarter-totals strong {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.quarter-totals small, .quarter-totals dt { color: var(--muted); }
+.quarter-totals .quarter-partial { display: block; color: var(--warning-text); font-weight: 600; }
+.quarter-breakdown { padding: 16px 20px; }
+.quarter-breakdown dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+@media (max-width: 760px) {
+  .quarter-breakdown dl { grid-template-columns: 1fr; }
+}
+
 .toolbar-filters {
   display: flex;
   align-items: center;

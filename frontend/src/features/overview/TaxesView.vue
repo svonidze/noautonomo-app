@@ -6,6 +6,7 @@ import { errorDescriptor, errorMessage } from '../../core/error-message.ts';
 import { ApiError } from '../../core/http.ts';
 import { formatMessage, message, messageIds } from '../../core/i18n.ts';
 import ChartHost from '../../charts/ChartHost.vue';
+import QuarterTotals from '../transactions/QuarterTotals.vue';
 import TaxFormCard from './TaxFormCard.vue';
 import RetaCheckCard from './RetaCheckCard.vue';
 import { createFinancePresentation, formPayment } from './presentation.ts';
@@ -200,6 +201,7 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
     <p v-if="summary?.requires_reconciliation" class="period-note posting-warning">
       {{ t('taxes.amendedNotice') }}
     </p>
+    <QuarterTotals view="taxes" :period="context.period" :request="context.services.request" />
     <div class="tax-form-grid">
       <TaxFormCard
         :read-only="context.services.readOnly"

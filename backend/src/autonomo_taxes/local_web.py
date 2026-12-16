@@ -103,7 +103,7 @@ SPA_TOP_LEVEL_ROUTES = {
 
 PUBLIC_DEMO_GET_PATHS = {
     "/api/bootstrap", "/api/settings", "/api/dashboard", "/api/transactions", "/api/expenses",
-    "/api/documents", "/api/issues", "/api/assets", "/api/taxes", "/api/aeat-documents",
+    "/api/quarter-totals", "/api/documents", "/api/issues", "/api/assets", "/api/taxes", "/api/aeat-documents",
     "/api/analytics", "/api/reta-check", "/api/review/posting-preview", "/api/counterparties",
     "/api/review/work-item",
     "/api/annual-adjustments",
@@ -715,6 +715,8 @@ class LocalAccountingHandler(BaseHTTPRequestHandler):
                 self._send_json(
                     self.server.app.dashboard(_single_query(query, "period"))
                 )
+            elif parsed.path == "/api/quarter-totals":
+                self._send_json(self.server.app.quarter_totals(_single_query(query, "period")))
             elif parsed.path == "/api/transactions":
                 self._send_json(
                     self.server.app.transactions(

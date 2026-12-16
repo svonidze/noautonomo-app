@@ -28,8 +28,12 @@ const page = (
   matching_counts: { purchase: 2, amortization: 0 },
   period_counts: { purchase: 2, amortization: 0 },
   summary: {
-    purchase: { reviewed_total: { amount_eur: 2, missing_amount_count: 0 } },
-    amortization: { reviewed_total: { amount_eur: 0, missing_amount_count: 0 } },
+    purchase: {
+      reviewed_total: { amount_eur: 2, known_amount_minor: 200, missing_amount_count: 0 },
+    },
+    amortization: {
+      reviewed_total: { amount_eur: 0, known_amount_minor: 0, missing_amount_count: 0 },
+    },
   },
 });
 test('expense paging restarts a changed revision and preserves the expanded count on refresh', async () => {
