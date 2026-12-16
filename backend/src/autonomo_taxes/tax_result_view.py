@@ -630,16 +630,20 @@ def build_tax_summary(
         if complete
         else None
     )
-    # A mixed quarter keeps the filed amounts alongside the available previews.
+    # Keep known filed amounts visible even when another filing is undecided.
+    # Each form contributes only its selected source, never a stale preview too.
+    filed_amounts = [
+        row["payable_minor"]
+        for row in due_forms
+        if row["calculation_source"] == "filed"
+    ]
+    filed_payable_minor = sum(filed_amounts) if filed_amounts else None
     estimates = [
         row["estimated_payable_minor"] for row in forms.values()
         if row["estimated_payable_minor"] is not None
     ]
     estimated_payable_minor = (
-        sum(estimates) + sum(
-            row["payable_minor"] for row in due_forms if row["calculation_source"] == "filed"
-        )
-        if estimates else None
+        sum(estimates) + (filed_payable_minor or 0) if estimates else None
     )
     total_confirmed_paid_minor = sum(
         int((payment_evidence.get(str(row["obligation_id"])) or {}).get("confirmed_paid_minor") or 0)
@@ -699,6 +703,7 @@ def build_tax_summary(
         "calculation_source": calculation_source,
         "calculated_as_of": cached.get("as_of") if estimated_payable_minor is not None else None,
         "estimated_payable_minor": estimated_payable_minor,
+        "filed_payable_minor": filed_payable_minor,
         "total_payable_minor": total_payable_minor,
         "total_confirmed_paid_minor": total_confirmed_paid_minor,
         "outstanding_minor": outstanding_minor,

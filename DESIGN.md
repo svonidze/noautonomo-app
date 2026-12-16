@@ -542,7 +542,9 @@ decides. Change the definitions here first, then the code.
   payments linked to the filed obligation. Filed, payable and confirmed-paid
   amounts remain separate values. When filing decisions or results are missing,
   show the dated estimate for available returns and list pending decisions and
-  excluded returns separately. A zero estimate is still an estimate.
+  excluded returns separately. If only filed results are available, show the
+  subtotal due on those returns alongside the confirmed debit. A calculated
+  zero stays visible even when the full quarter amount is unknown.
 - **Money encoding**: every API money field ends in `_minor` and is an integer
   of EUR cents or `null`. `0` means a known zero; `null` means
   unavailable/not calculated. Rates use basis points. The API returns machine
@@ -585,9 +587,11 @@ Additional rules:
   payable and confirmed-paid minor-unit amounts, plus outstanding/overpaid and
   IVA carry-forward/refund disposition where applicable. A form's
   `estimated_payable_minor` is the nonnegative cash preview for a required or
-  undecided return. The summary adds those previews and any applicable filed
-  amounts, and leaves the estimate null if there are no previews. This does
-  not change settlement status, total payable or outstanding amounts.
+  undecided return. The summary's `filed_payable_minor` sums nonnegative
+  amounts for required forms whose selected result comes from a filed return.
+  It is null if there are no such results. The estimate includes this subtotal
+  once alongside any selected previews and stays null without previews.
+  Neither subtotal changes settlement status, total payable or outstanding amounts.
 - A future quarter has no payable total (`null`), not a known zero. Missing or
   unsupported required calculations also make the total unavailable. Partial
   payment and overpayment are explicit states. A direct-debit cutoff is only a

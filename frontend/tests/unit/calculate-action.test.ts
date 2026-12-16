@@ -105,32 +105,41 @@ test('the taxes headline and form cards offer Calculate outside the folded detai
   expect(view.reads).toHaveLength(2);
 });
 
-test('a partial estimate names excluded returns and keeps a missing calculation distinct from zero', async () => {
-  const view = mount(TaxesView, 'taxes', () => ({
-    ...taxes('current'),
-    tax_forms: {
-      modelo130: { form_code: '130', display_state: 'preview', values: { '19': '45.67' } },
-    },
-    tax_summary: {
-      settlement_status: 'undetermined',
-      estimated_payable_minor: 4567,
-      unsupported_due_forms: ['111'],
-      forms: {
-        '130': { settlement_status: 'planned', payable_minor: 4567, estimated_payable_minor: 4567 },
-        '303': {
-          settlement_status: 'undetermined',
-          payable_minor: null,
-          estimated_payable_minor: null,
+test.each(['preview', 'filed'])(
+  'a partial %s amount names excluded returns and keeps missing values distinct from zero',
+  async (source) => {
+    const filed = source === 'filed';
+    const view = mount(TaxesView, 'taxes', () => ({
+      ...taxes(filed ? 'past' : 'current'),
+      tax_forms: {
+        modelo130: { form_code: '130', display_state: source, values: { '19': '45.67' } },
+      },
+      tax_summary: {
+        settlement_status: 'undetermined',
+        estimated_payable_minor: filed ? null : 4567,
+        filed_payable_minor: filed ? 4567 : null,
+        unsupported_due_forms: ['111'],
+        forms: {
+          '130': {
+            settlement_status: filed ? 'payment_unconfirmed' : 'planned',
+            payable_minor: 4567,
+            estimated_payable_minor: filed ? null : 4567,
+          },
+          '303': {
+            settlement_status: 'undetermined',
+            payable_minor: null,
+            estimated_payable_minor: null,
+          },
         },
       },
-    },
-  }));
-  await settle();
-  expect(view.root.querySelector('.tax-hero-copy > strong')?.textContent).toContain('45,67');
-  expect(view.root.querySelector('.tax-filing-warning')?.textContent).toContain('303, 111');
-  expect(view.root.querySelectorAll('.tax-form-amount > strong')[1].textContent).toBe('—');
-  expect(view.buttons()).toEqual([[common['common.calculate'], false]]);
-});
+    }));
+    await settle();
+    expect(view.root.querySelector('.tax-hero-copy > strong')?.textContent).toContain('45,67');
+    expect(view.root.querySelector('.tax-filing-warning')?.textContent).toContain('303, 111');
+    expect(view.root.querySelectorAll('.tax-form-amount > strong')[1].textContent).toBe('—');
+    expect(view.buttons()).toEqual([[common['common.calculate'], false]]);
+  },
+);
 
 test('a past unfiled estimate shows the amount and keeps the filing notice out of the headline', async () => {
   const view = mount(TaxesView, 'taxes', () => ({
