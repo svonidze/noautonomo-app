@@ -746,6 +746,65 @@ def test_taxes_summary_leads_with_current_quarter_cash_plan(tmp_path: Path) -> N
     assert iva["disposition"] == "carryforward"
 
 
+@pytest.mark.parametrize(
+    "irpf,iva,expected",
+    [
+        ("0.00", "0.00", 0),
+        ("18.37", "-45.00", 1837),
+        ("18.37", "5.05", 2342),
+        ("18.37", None, 1837),
+        (None, None, None),
+    ],
+)
+def test_taxes_estimate_survives_pending_filing_decisions(
+    tmp_path: Path, irpf: str | None, iva: str | None, expected: int | None,
+) -> None:
+    config = _config(tmp_path)
+    with LedgerDB.initialize(config.database) as db:
+        db.seed_unreviewed_obligations("2026-Q3")
+    _write_dashboard_cache(
+        config, "2026-Q3", as_of="2026-08-12",
+        modelo130_values={"19": irpf}, modelo303_values={"71": iva},
+    )
+    summary = LocalAccountingApp(config).taxes("2026-Q3", as_of=date(2026, 8, 15))["tax_summary"]
+
+    assert summary["estimated_payable_minor"] == expected
+    assert summary["calculated_as_of"] == ("2026-08-12" if expected is not None else None)
+    assert summary["settlement_status"] == "undetermined"
+    assert summary["total_payable_minor"] is None
+    assert summary["outstanding_minor"] is None
+    assert summary["forms"]["130"]["payable_minor"] is None
+    assert "130" in summary["unresolved_obligations"]
+    if iva == "-45.00":
+        assert summary["forms"]["303"]["estimated_payable_minor"] == 0
+        assert summary["forms"]["303"]["disposition"] == "carryforward"
+
+
+def test_taxes_estimate_respects_filed_and_exempt_returns(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    with LedgerDB.initialize(config.database) as db:
+        db.add_obligation(period_key="2026-Q3", obligation_code="130", filing_status="filed")
+        db.create_filing_snapshot(
+            "2026-Q3", filed_on="2026-10-12", status="baseline", form_code="130",
+            payload=_snapshot_payload("130", filed_values={"19": "12.34"}),
+        )
+        db.add_obligation(period_key="2026-Q3", obligation_code="349", determination="unknown")
+    _write_dashboard_cache(
+        config, "2026-Q3", as_of="2026-09-30",
+        modelo130_values={"19": "999.99"}, modelo303_values={"71": "5.00"},
+    )
+    app = LocalAccountingApp(config)
+    summary = app.taxes("2026-Q3", as_of=date(2026, 10, 15))["tax_summary"]
+    assert summary["estimated_payable_minor"] == 1734
+    assert summary["forms"]["130"]["estimated_payable_minor"] is None
+    assert summary["unresolved_obligations"] == ["303", "349"]
+    with LedgerDB.open(config.database) as db:
+        db.add_obligation(period_key="2026-Q3", obligation_code="303", determination="not_due")
+    exempt = app.taxes("2026-Q3", as_of=date(2026, 10, 15))["tax_summary"]
+    assert exempt["estimated_payable_minor"] is None
+    assert exempt["forms"]["303"]["estimated_payable_minor"] is None
+
+
 def test_taxes_summary_never_calls_a_filed_return_paid_without_evidence(
     tmp_path: Path,
 ) -> None:
@@ -901,6 +960,8 @@ def test_taxes_summary_keeps_future_and_unknown_amounts_distinct_from_zero(
     )
     assert future["period_state"]["phase"] == "future"
     assert future["tax_summary"]["total_payable_minor"] is None
+    assert future["tax_summary"]["estimated_payable_minor"] is None
+    assert future["tax_summary"]["forms"]["130"]["estimated_payable_minor"] is None
     assert future["tax_summary"]["settlement_status"] == "not_started"
 
 

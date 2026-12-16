@@ -1,6 +1,11 @@
 import { formatMessage, type Locale } from '../../core/i18n.ts';
 import { eur as formatEur, formatDateText } from '../../core/format.ts';
-import type { FormView, Obligation, TaxSummary } from './model.ts';
+import type { FormView, Obligation, TaxFormSummary, TaxSummary } from './model.ts';
+
+export function formPayment(form?: TaxFormSummary) {
+  return form?.payable_minor ?? form?.estimated_payable_minor;
+}
+
 export function createFinancePresentation(locale: Locale) {
   const t = (key: string, params: Record<string, unknown> = {}) =>
     formatMessage(key, params, locale);
@@ -123,6 +128,15 @@ export function createFinancePresentation(locale: Locale) {
         amount: null,
         detail: t('taxes.notStartedDetail'),
         tone: 'neutral',
+      };
+    }
+    const estimate = summary?.estimated_payable_minor;
+    if (estimate != null && ['undetermined', 'no_payment_required', 'unfiled'].includes(status)) {
+      return {
+        label: t('taxes.estimatedPayable'),
+        amount: estimate,
+        detail: calculated ? t('taxes.estimateAsOf', { date: calculated }) : '',
+        tone: 'accent',
       };
     }
     if (status === 'undetermined') {

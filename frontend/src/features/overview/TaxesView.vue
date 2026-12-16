@@ -8,7 +8,7 @@ import { formatMessage, message, messageIds } from '../../core/i18n.ts';
 import ChartHost from '../../charts/ChartHost.vue';
 import TaxFormCard from './TaxFormCard.vue';
 import RetaCheckCard from './RetaCheckCard.vue';
-import { createFinancePresentation } from './presentation.ts';
+import { createFinancePresentation, formPayment } from './presentation.ts';
 import type { OverviewContext, TaxesData } from './model.ts';
 const props = defineProps<{ context: OverviewContext }>();
 const { locale, t } = useLocale();
@@ -70,8 +70,11 @@ async function refresh() {
   }
 }
 const p = computed(() => createFinancePresentation(locale.value));
-const headline = computed(() =>
-  p.value.taxHeadlineModel(data.value?.period_state, data.value?.tax_summary),
+const summary = computed(() => data.value?.tax_summary);
+const headline = computed(() => p.value.taxHeadlineModel(data.value?.period_state, summary.value));
+const estimateOnly = computed(
+  () =>
+    summary.value?.total_payable_minor == null && summary.value?.estimated_payable_minor != null,
 );
 // A quarter that has not started has no calculation by design: no «Рассчитать» anywhere.
 const future = computed(
@@ -92,6 +95,20 @@ const extraDue = computed(
 );
 const undecided = computed(
   () => data.value?.obligations.filter((row) => row.determination === 'unknown') || [],
+);
+const pendingCodes = computed(
+  () => summary.value?.unresolved_obligations ?? undecided.value.map((row) => row.obligation_code),
+);
+const excludedCodes = computed(() => {
+  if (!estimateOnly.value) return [];
+  const missing = Object.entries(summary.value?.forms ?? {})
+    .filter(([, row]) => formPayment(row) == null)
+    .map(([code]) => code);
+  return [...missing, ...(summary.value?.unsupported_due_forms ?? [])];
+});
+const unfiledEstimate = computed(
+  () =>
+    summary.value?.settlement_status === 'unfiled' && summary.value.estimated_payable_minor != null,
 );
 const other = computed(
   () =>
@@ -128,7 +145,7 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
         <span>{{ formatPeriod(data.period, locale) }}</span>
         <h2>{{ headline.label }}</h2>
         <strong v-if="headline.amount != null">{{ money(headline.amount) }}</strong>
-        <p>{{ headline.detail }}</p>
+        <p v-if="headline.detail">{{ headline.detail }}</p>
         <button
           v-if="uncalculated"
           type="button"
@@ -139,37 +156,49 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
           {{ t(refreshing ? 'common.calculating' : 'common.calculate') }}
         </button>
       </div>
-      <div
-        v-if="data.tax_summary && data.period_state?.phase !== 'future'"
-        class="tax-summary-facts"
-      >
-        <div>
+      <div v-if="summary && data.period_state?.phase !== 'future'" class="tax-summary-facts">
+        <template v-if="estimateOnly">
+          <div v-for="code in ['130', '303']" :key="code">
+            <span>{{ t(code === '130' ? 'dashboard.irpfLine' : 'dashboard.ivaLine') }}</span>
+            <strong>{{ money(formPayment(summary.forms?.[code])) }}</strong>
+          </div>
+        </template>
+        <div v-else>
           <span>{{ t('taxes.payable') }}</span
-          ><strong>{{ money(data.tax_summary.total_payable_minor) }}</strong>
+          ><strong>{{ money(summary.total_payable_minor) }}</strong>
         </div>
         <div>
           <span>{{ t('taxes.confirmedDebit') }}</span
-          ><strong>{{ money(Number(data.tax_summary.total_confirmed_paid_minor || 0)) }}</strong>
+          ><strong>{{ money(Number(summary.total_confirmed_paid_minor || 0)) }}</strong>
         </div>
-        <div>
+        <div v-if="!estimateOnly">
           <span>{{
-            t(
-              Number(data.tax_summary.overpaid_minor || 0) > 0
-                ? 'taxes.overpayment'
-                : 'taxes.remaining',
-            )
+            t(Number(summary.overpaid_minor || 0) > 0 ? 'taxes.overpayment' : 'taxes.remaining')
           }}</span
           ><strong>{{
             money(
-              Number(data.tax_summary.overpaid_minor || 0) > 0
-                ? data.tax_summary.overpaid_minor
-                : data.tax_summary.outstanding_minor,
+              Number(summary.overpaid_minor || 0) > 0
+                ? summary.overpaid_minor
+                : summary.outstanding_minor,
             )
           }}</strong>
         </div>
       </div>
     </section>
-    <p v-if="data.tax_summary?.requires_reconciliation" class="period-note posting-warning">
+    <aside
+      role="note"
+      v-if="!future && (pendingCodes.length || excludedCodes.length || unfiledEstimate)"
+      class="period-note tax-filing-warning"
+    >
+      <p v-if="unfiledEstimate">{{ t('taxes.unfiledDetail') }}</p>
+      <p v-if="pendingCodes.length">
+        {{ t('taxes.pendingReturns', { forms: pendingCodes.join(', ') }) }}
+      </p>
+      <p v-if="excludedCodes.length">
+        {{ t('taxes.excludedReturns', { forms: excludedCodes.join(', ') }) }}
+      </p>
+    </aside>
+    <p v-if="summary?.requires_reconciliation" class="period-note posting-warning">
       {{ t('taxes.amendedNotice') }}
     </p>
     <div class="tax-form-grid">
@@ -179,7 +208,7 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
         :key="code"
         :code="code"
         :form="form(code)"
-        :summary="data.tax_summary?.forms?.[code]"
+        :summary="summary?.forms?.[code]"
         :refreshing="refreshing"
         :future="future"
         @refresh="refresh"

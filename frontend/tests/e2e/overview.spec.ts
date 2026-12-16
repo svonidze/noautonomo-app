@@ -147,6 +147,55 @@ test('tax payable zero and carry-forward retain distinct meanings through locale
   await expect(iva.locator('details')).toHaveAttribute('open', '');
   await expect(iva.locator('.tax-form-amount > strong')).toContainText('0,00');
 });
+test('a zero estimate stays visible above the separate filing warning', async ({ page }) => {
+  const form = {
+    determination: 'unknown',
+    settlement_status: 'undetermined',
+    estimated_payable_minor: 0,
+    payable_minor: null,
+  };
+  await page.route('**/api/taxes?**', (route) =>
+    route.fulfill({
+      json: {
+        period: '2026-Q3',
+        period_state: { phase: 'current' },
+        obligations: [],
+        tax_forms: {
+          modelo130: { form_code: '130', display_state: 'preview', values: { '19': 0 } },
+          modelo303: { form_code: '303', display_state: 'preview', values: { '71': -40 } },
+        },
+        tax_summary: {
+          settlement_status: 'undetermined',
+          total_payable_minor: null,
+          estimated_payable_minor: 0,
+          calculated_as_of: '2026-08-12',
+          unresolved_obligations: ['130', '303'],
+          forms: {
+            '130': form,
+            '303': { ...form, disposition: 'carryforward', carryforward_minor: 4000 },
+          },
+        },
+      },
+    }),
+  );
+  await page.goto('/taxes?period=2026-Q3');
+  const hero = page.locator('.tax-hero');
+  const warning = page.locator('.tax-hero + .tax-filing-warning');
+  await expect(hero.locator('h2')).toHaveText('Предварительно к уплате');
+  await expect(hero.locator('.tax-hero-copy > strong')).toContainText('0,00');
+  await expect(hero.locator('.tax-hero-copy p')).toContainText('12 авг');
+  await expect(warning).toContainText('нужно ли подавать Modelo 130, 303');
+  await expect(page.locator('.tax-form-amount > strong')).toHaveText([/0,00/, /0,00/]);
+  await expect(page.locator('.tax-form-card').last()).toContainText('40,00');
+  await expect(page.locator('.tax-page')).not.toContainText('Платить не нужно');
+  await expect(page.locator('.tax-page')).not.toContainText('Сумма не определена');
+  await page.locator('[data-locale="en"]').click();
+  await expect(hero.locator('h2')).toHaveText('Estimated amount due');
+  await expect(warning).toContainText('whether you need to file Modelo 130, 303');
+  await page.locator('[data-locale="es"]').click();
+  await expect(hero.locator('h2')).toHaveText('Importe estimado a pagar');
+  await expect(warning).toContainText('130, 303');
+});
 test('undecided returns stay distinct from filing exemptions in both locales', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('autonomo.locale', 'en'));
   await page.route('**/api/taxes?**', (route) =>

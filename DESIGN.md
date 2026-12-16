@@ -540,7 +540,9 @@ decides. Change the definitions here first, then the code.
   this headline. For a current quarter the headline is explicitly a dated
   preview; for a past quarter it says `paid` only for evidence-backed EUR
   payments linked to the filed obligation. Filed, payable and confirmed-paid
-  amounts remain separate values.
+  amounts remain separate values. When filing decisions or results are missing,
+  show the dated estimate for available returns and list pending decisions and
+  excluded returns separately. A zero estimate is still an estimate.
 - **Money encoding**: every API money field ends in `_minor` and is an integer
   of EUR cents or `null`. `0` means a known zero; `null` means
   unavailable/not calculated. Rates use basis points. The API returns machine
@@ -581,7 +583,11 @@ Additional rules:
   `current`, `past`) and stays separate from the ledger period status
   (`open`, `closed`, `amended`). Each supported form exposes preview, filed,
   payable and confirmed-paid minor-unit amounts, plus outstanding/overpaid and
-  IVA carry-forward/refund disposition where applicable.
+  IVA carry-forward/refund disposition where applicable. A form's
+  `estimated_payable_minor` is the nonnegative cash preview for a required or
+  undecided return. The summary adds those previews and any applicable filed
+  amounts, and leaves the estimate null if there are no previews. This does
+  not change settlement status, total payable or outstanding amounts.
 - A future quarter has no payable total (`null`), not a known zero. Missing or
   unsupported required calculations also make the total unavailable. Partial
   payment and overpayment are explicit states. A direct-debit cutoff is only a

@@ -480,6 +480,14 @@ def _tax_form_summary(
         result_minor = None
         calculation_source = "unavailable"
 
+    # Keep the cash estimate even when the filing decision is still pending.
+    # A credit on one return never reduces the payment on another.
+    cash_minor = max(result_minor, 0) if result_minor is not None else None
+    estimated_payable_minor = (
+        cash_minor
+        if calculation_source == "preview" and determination in {"due", "unknown"}
+        else None
+    )
     if determination in {"not_due", "waived"}:
         payable_minor = 0
         calculation_source = "not_required"
@@ -487,7 +495,7 @@ def _tax_form_summary(
         payable_minor = None
         calculation_source = "unavailable"
     else:
-        payable_minor = max(result_minor, 0) if result_minor is not None else None
+        payable_minor = cash_minor
 
     obligation_id = str((obligation or {}).get("obligation_id") or "")
     payment = payment_evidence.get(obligation_id) or {}
@@ -531,6 +539,7 @@ def _tax_form_summary(
         "preview_minor": preview_result_minor,
         "filed_minor": filed_result_minor,
         "result_minor": result_minor,
+        "estimated_payable_minor": estimated_payable_minor,
         "payable_minor": payable_minor,
         "confirmed_paid_minor": confirmed_paid_minor,
         "outstanding_minor": outstanding_minor,
@@ -621,6 +630,17 @@ def build_tax_summary(
         if complete
         else None
     )
+    # A mixed quarter keeps the filed amounts alongside the available previews.
+    estimates = [
+        row["estimated_payable_minor"] for row in forms.values()
+        if row["estimated_payable_minor"] is not None
+    ]
+    estimated_payable_minor = (
+        sum(estimates) + sum(
+            row["payable_minor"] for row in due_forms if row["calculation_source"] == "filed"
+        )
+        if estimates else None
+    )
     total_confirmed_paid_minor = sum(
         int((payment_evidence.get(str(row["obligation_id"])) or {}).get("confirmed_paid_minor") or 0)
         for row in due_obligations
@@ -677,7 +697,8 @@ def build_tax_summary(
     return period_state, {
         "currency": "EUR",
         "calculation_source": calculation_source,
-        "calculated_as_of": cached.get("as_of") if "preview" in sources else None,
+        "calculated_as_of": cached.get("as_of") if estimated_payable_minor is not None else None,
+        "estimated_payable_minor": estimated_payable_minor,
         "total_payable_minor": total_payable_minor,
         "total_confirmed_paid_minor": total_confirmed_paid_minor,
         "outstanding_minor": outstanding_minor,
