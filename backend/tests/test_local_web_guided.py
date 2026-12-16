@@ -190,6 +190,10 @@ def test_spa_deep_links_serve_the_app_shell_and_session_cookie(
         server.close()
 
 
+def _offline_fx(currency: str, as_of: date) -> ECBRateResult:
+    raise FXRateUnavailableError("Synthetic fixture: no external FX lookup")
+
+
 def test_review_deep_link_packet_keeps_its_period_when_bootstrap_defaults_to_q3(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -199,10 +203,7 @@ def test_review_deep_link_packet_keeps_its_period_when_bootstrap_defaults_to_q3(
         db.ensure_period("2026-Q3")
     monkeypatch.setattr(queries, "_current_or_latest_period", lambda periods: "2026-Q3")
 
-    def offline_fx(currency: str, as_of: date) -> ECBRateResult:
-        raise FXRateUnavailableError("Synthetic fixture: no external FX lookup")
-
-    server = _Server(config, monkeypatch, ecb=offline_fx)
+    server = _Server(config, monkeypatch, ecb=_offline_fx)
     try:
         status, _headers, body = server.request("GET", "/api/bootstrap")
         assert status == 200
@@ -464,7 +465,7 @@ def test_confirm_endpoint_requires_same_origin_and_shape(
     config = _config(tmp_path)
     fixture = _usd_invoice_fixture(config)
     review_id = fixture["review_id"]
-    server = _Server(config, monkeypatch, ecb=None)
+    server = _Server(config, monkeypatch, ecb=_offline_fx)
     try:
         status, _headers, body = server.request(
             "GET", f"/api/review/work-item?review_id={review_id}"
@@ -513,7 +514,7 @@ def test_reject_via_confirm_endpoint_needs_no_fx(
     config = _config(tmp_path)
     fixture = _usd_invoice_fixture(config)
     review_id = fixture["review_id"]
-    server = _Server(config, monkeypatch, ecb=None)
+    server = _Server(config, monkeypatch, ecb=_offline_fx)
     try:
         status, _headers, body = server.request(
             "GET", f"/api/review/work-item?review_id={review_id}"
