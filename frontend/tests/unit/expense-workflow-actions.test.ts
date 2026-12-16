@@ -8,6 +8,7 @@ import { REVIEW_ID, nativeFixture } from '../fixtures/review.ts';
 import { eur } from '../../src/core/format.ts';
 import workflow from '../../src/locales/ru/workflow.json' with { type: 'json' };
 import review from '../../src/locales/ru/review.json' with { type: 'json' };
+import errors from '../../src/locales/ru/errors.json' with { type: 'json' };
 
 async function flush() {
   for (let count = 0; count < 8; count++) {
@@ -17,6 +18,45 @@ async function flush() {
 }
 afterEach(() => {
   document.body.replaceChildren();
+});
+
+test('the expense checklist explains a recipient mismatch and links to the original', async () => {
+  const draft = {
+    ...nativeFixture(),
+    recipient_issue: { code: 'tax_id_conflict', message: 'Recipient tax ID mismatch' },
+  };
+  const request = vi.fn(async (url: string) => {
+    if (url.startsWith('/api/transactions/'))
+      return {
+        transaction: {
+          transaction_id: REVIEW_ID,
+          entry_type: 'expense',
+          lifecycle_status: 'needs_review',
+        },
+        period: { period_key: '2026-Q3' },
+      };
+    return url === '/api/counterparties' ? [] : draft;
+  });
+  const context: ReviewDetailContext = {
+    transactionId: REVIEW_ID,
+    period: '2026-Q3',
+    returnUrl: '/review?period=2026-Q3',
+    knownPeriods: ['2026-Q3'],
+    services: { request, navigate: vi.fn() },
+    resolved: () => '/review?period=2026-Q3',
+    complete: vi.fn(),
+    posted: vi.fn(),
+    settled: vi.fn(),
+    notify: vi.fn(),
+  };
+  const root = document.createElement('div');
+  document.body.append(root);
+  const host = mountView(root, ReviewDetailView, context);
+  await flush();
+  const issue = root.querySelector<HTMLAnchorElement>('.wf-remaining a[href="#wf-original"]')!;
+  expect(issue.textContent).toBe(errors['errors.invoiceRecipient.tax_id_conflict']);
+  expect(root.querySelector('#wf-original')).not.toBeNull();
+  host.dispose();
 });
 
 test('the expense review keeps one primary action in every state, says when it is sending and links to the queue', async () => {

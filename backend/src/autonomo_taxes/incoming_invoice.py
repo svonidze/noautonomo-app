@@ -17,7 +17,8 @@ from .parsers import parse_any_date
 BUYER = re.compile(
     r"(?im)^[ \t]*(?:bill(?:ed)?\s+to|sold\s+to|invoice\s+to|"
     r"facturad[oa]\s+a|datos\s+del\s+cliente|cliente|destinatario|"
-    r"billing address|rechnung\s+an|factur[ée]\s+[àa])\b[ \t]*:?[ \t]*"
+    r"billing address|rechnung\s+an|rechnungsempf[aä]nger|factur[ée]\s+[àa])\b[ \t]*:?[ \t]*"
+    r"|^[ \t]*(?:buyer|customer|recipient|acheteur|k[aä]ufer)[ \t]*(?::[ \t]*|$)"
 )
 END_BUYER = re.compile(
     r"(?i)^(?:ship(?:ped)? to|enviar a|date of issue|invoice date|date due|"
@@ -26,8 +27,9 @@ END_BUYER = re.compile(
     r"supplier\b|seller\b|proveedor\b|issued by\b|from\s*:)"
 )
 TAX_ID = re.compile(
-    r"(?i)^(?:(?:tax\s*id|vat(?:\s*(?:id|no\.?|number))?|nif-iva|nif\s*/\s*(?:cif|nie)|nif|nie|cif|dni)"
-    r"\b\s*[:#]?\s*(?P<labelled>.+)|(?P<bare>(?:ES[ -]?)?"
+    r"(?i)^(?:(?:tax\s*id|vat(?:\s*(?:reg(?:istration)?\.?\s+)?(?:id|no|number))?|"
+    r"nif-iva|nif\s*/\s*(?:cif|nie)|nif|nie|cif|dni)"
+    r"\b\.?\s*[:#]?\s*(?P<labelled>.+)|(?P<bare>(?:ES[ -]?)?"
     r"(?:[0-9]{8}[A-Z]|[A-Z][0-9]{7}[0-9A-Z])))$"
 )
 SPAIN = {"es", "esp", "españa", "espana", "spain", "espagne", "spanien"}
@@ -36,6 +38,10 @@ SPANISH_POSTAL_CODE = re.compile(r"\b(?:0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3}\b")
 ISSUE_DATE = re.compile(
     r"(?im)^\s*(?:date of issue|invoice date|fecha de (?:emisi[oó]n|factura))"
     r"\s*[:.]?\s*(?P<date>[^\r\n]+)"
+)
+CUSTOMER_REFERENCE = re.compile(r"(?i)(?:customer|client)\s+(?:id|no\.?|number)\s*:\s*\S.*")
+CUSTOMER_VAT = re.compile(
+    r"(?i)(?:VAT\s+(?:reg(?:istration)?\.?\s+)?(?:no\.?|number|id)|NIF-IVA)\s*:\s*(\S.*)"
 )
 
 
@@ -71,6 +77,8 @@ def _tax_id(value: str) -> str:
 
 def _buyer_lines(text: str) -> list[str]:
     headers = list(BUYER.finditer(text))
+    if not headers:
+        return _postal_buyer_lines(text)
     if len(headers) != 1:
         return []
     lines = []
@@ -83,10 +91,32 @@ def _buyer_lines(text: str) -> list[str]:
     return lines
 
 
+def _postal_buyer_lines(text: str) -> list[str]:
+    """Use a single postal block with adjacent customer-specific VAT metadata."""
+    issue_date = ISSUE_DATE.search(text)
+    if not issue_date:
+        return []
+    header = [line.strip() for line in text[:issue_date.start()].splitlines() if line.strip()]
+    references = [i for i, line in enumerate(header) if CUSTOMER_REFERENCE.fullmatch(line)]
+    if len(references) != 1 or references[0] + 1 >= len(header):
+        return []
+    index = references[0]
+    vat = CUSTOMER_VAT.fullmatch(header[index + 1])
+    if not vat:
+        return []
+    # Require a full address before the customer metadata. A VAT number in a
+    # footer, payment instruction or supplier block never identifies the buyer.
+    addresses = [header[i - 3:i + 1] for i in range(3, index)
+                 if header[i].casefold() in SPAIN and SPANISH_POSTAL_CODE.match(header[i - 1])]
+    if len(addresses) != 1:
+        return []
+    return [*addresses[0], f"VAT ID: {vat[1]}"]
+
+
 def match_recipient(text: str, profile: Mapping[str, Any]) -> tuple[str, str]:
     lines = _buyer_lines(text)
     if not lines:
-        return "missing", "The original invoice needs an identifiable buyer (Bill to)."
+        return "buyer_missing", "The recipient could not be identified in the original invoice. Check its buyer details against the taxpayer profile."
 
     identifiers = set()
     buyer_details = []
@@ -97,7 +127,9 @@ def match_recipient(text: str, profile: Mapping[str, Any]) -> tuple[str, str]:
         elif not re.fullmatch(r"[^\s@]+@[^\s@]+", line):
             buyer_details.append(line)
 
-    name = normalize_counterparty_name(buyer_details[0]) if buyer_details else ""
+    raw_name = buyer_details[0] if buyer_details else ""
+    name = normalize_counterparty_name(raw_name)
+    expected_name = normalize_counterparty_name(profile["full_name"])
     address_lines = buyer_details[1:]
     countries = set()
     street_lines = []
@@ -123,17 +155,22 @@ def match_recipient(text: str, profile: Mapping[str, Any]) -> tuple[str, str]:
     if identifiers:
         if identifiers != {_tax_id(profile["tax_id"])}:
             return "tax_id_conflict", "The Spanish NIF in the invoice buyer details must match the taxpayer."
-        if name and name != normalize_counterparty_name(profile["full_name"]):
-            return "name_conflict", "The invoice buyer name must match the taxpayer."
+        if name and name != expected_name:
+            # The same verified NIF can be printed with either name order.
+            printed_words = re.findall(r"[^\W_]+", raw_name.casefold())
+            profile_words = re.findall(r"[^\W_]+", profile["full_name"].casefold())
+            if sorted(printed_words) != sorted(profile_words):
+                return "name_conflict", "The invoice buyer name must match the taxpayer."
         return "tax_id", ""
-    if name and name != normalize_counterparty_name(profile["full_name"]):
+    if name and name != expected_name:
         return "name_conflict", "The invoice buyer name must match the taxpayer."
     if address_matches and name:
         return "name_address", ""
     return "missing", "The invoice buyer needs a matching Spanish NIF or full name and confirmed Spanish address."
 
 
-def check_recipient(connection, transaction: Mapping[str, Any], *, use_receipt: bool = False) -> RecipientCheck:
+def check_recipient(connection, transaction: Mapping[str, Any], *, use_receipt: bool = False,
+                    defer_ocr: bool = False) -> RecipientCheck:
     document_id = transaction.get("document_id")
     if transaction.get("entry_type") != "expense" or not document_id:
         return RecipientCheck("not_applicable", "")
@@ -176,11 +213,15 @@ def check_recipient(connection, transaction: Mapping[str, Any], *, use_receipt: 
             if actual_hash != source_hash:
                 return RecipientCheck("source_changed", "The original supplier invoice no longer matches its saved fingerprint.")
             return RecipientCheck(receipt["matched_by"], "", source_hash, profile_id, version)
+        if defer_ocr and path.suffix.lower() != ".pdf":
+            return RecipientCheck("deferred", "")
         result = inspect_document(path, "expense_invoice")
     except OSError:
         return RecipientCheck("source_missing", "The original supplier invoice is unavailable for buyer verification.")
     if result.sha256 != source_hash:
         return RecipientCheck("source_changed", "The original supplier invoice no longer matches its saved fingerprint.")
+    if not result.extracted_text.strip():
+        return RecipientCheck("unreadable", "The original invoice text could not be read. Use a readable copy from the supplier.")
     code, message = match_recipient(result.extracted_text, profile)
     return RecipientCheck(code, message, source_hash, profile_id, version)
 

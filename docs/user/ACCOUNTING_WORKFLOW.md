@@ -68,10 +68,13 @@ incomplete period ready by silently resolving its other issues.
 
 Incoming supplier invoices require a recipient check before approval or posting.
 The recipient's Spanish NIF must match the taxpayer profile, or the full name
-and Spanish billing address must both match. Conflicting recipient details or
-an unreadable buyer section keep the invoice in review. Manual classification,
-including F6, does not clear a recipient mismatch. The same check applies when
-posting from the command line.
+and Spanish billing address must both match. For invoice layouts without a
+labelled recipient section, the verifier can also use an unambiguous Spanish
+postal block with customer-specific VAT details in the invoice header. An exact
+NIF match allows surname and given name order to differ. The expense checklist
+shows which recipient details could not be verified and links to the original.
+Conflicting or unreadable recipient details keep the invoice in review. The
+same verification applies to manual classification and command-line posting.
 
 To enable address matching, the operator can set `invoice_billing_address` with
 `profile set --input` using the existing taxpayer profile and its current row
