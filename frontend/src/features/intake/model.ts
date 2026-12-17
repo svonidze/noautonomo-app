@@ -24,6 +24,7 @@ export interface IntakeResult {
   period: string;
   kind: IntakeKind;
   transaction_id?: string;
+  missing_fields?: ('gross' | 'currency')[];
 }
 export interface IntakeServices {
   readOnly?: boolean;

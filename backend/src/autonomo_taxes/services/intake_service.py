@@ -7,7 +7,14 @@ from .common import _require_intake_quarter
 from typing import Mapping
 from ..ledger_db import LedgerDB, LedgerDbError
 from .common import MAX_UPLOAD_BYTES, ServiceApiError, ServiceError, UPLOAD_KINDS, _store_upload, _validated_intake_fields, normalize_google_drive_url
-from .intake_operations import ingest_fields
+from .intake_operations import InvoiceIssueDateRequired, ingest_fields
+
+
+def _issue_date_question() -> ServiceApiError:
+    return ServiceApiError(
+        HTTPStatus.BAD_REQUEST, "invoice_date_required", "Enter the invoice issue date.",
+        message_code="intake.askIssueDate", field="issued_on",
+    )
 
 
 class IntakeService:
@@ -42,6 +49,8 @@ class IntakeService:
         )
         try:
             result = ingest_fields(self.config, fields, stored_path)
+        except InvoiceIssueDateRequired as exc:
+            raise _issue_date_question() from exc
         except LedgerDbError as exc:
             raise ServiceError(str(exc)) from exc
         if google_folder_id:
@@ -65,6 +74,7 @@ class IntakeService:
             "transaction_id": (result.get("transaction") or {}).get("transaction_id"),
             "document_lifecycle_status": result.get("document_lifecycle_status"),
             "review_requirements": result.get("review_requirements", []),
+            "missing_fields": result.get("missing_fields", []),
             "system_marker": result.get("document_id"),
         }
 
@@ -152,6 +162,8 @@ class IntakeService:
             )
         except ImportError as exc:  # pragma: no cover - incomplete deployment guard
             raise ServiceError("Google Drive intake is not configured") from exc
+        except InvoiceIssueDateRequired as exc:
+            raise _issue_date_question() from exc
         except ServiceError:
             raise
         except Exception as exc:

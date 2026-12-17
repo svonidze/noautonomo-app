@@ -1108,6 +1108,7 @@ def test_corrected_reingest_backfills_document_and_reconciles_review_issues(
     assert main(base_command) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["transaction"]["reason"] == "invoice_amounts_incomplete"
+    assert first["missing_fields"] == ["gross", "currency"]
 
     assert main(
         base_command
@@ -1125,6 +1126,7 @@ def test_corrected_reingest_backfills_document_and_reconciles_review_issues(
     corrected = json.loads(capsys.readouterr().out)
 
     assert corrected["transaction"]["created"] is True
+    assert corrected["missing_fields"] == []
     assert corrected["transaction"]["amount_minor"] == 7139
     with initialize(database) as db:
         document = db.connection.execute("SELECT * FROM documents").fetchone()
