@@ -20,6 +20,25 @@ from autonomo_taxes.reta import BaseElection, bracket_check, load_reta_table
 from autonomo_test_support.paths import REPO_ROOT
 
 
+def test_2025_annual_shortfall():
+    # Orden PJC/178/2025 arts. 18 and 37 (BOE-A-2025-3780).
+    # EUR 60,000 x .93 x 30 / 365 falls in general tramo 11.
+    # (1,732.03 - 1,200) x 12 x .314 = 2,004.68904 EUR.
+    table = load_reta_table(REPO_ROOT / "reference/reta/2025.json")
+    assert len(table.tramos) == 15
+    assert table.maximum_base_minor == 490950
+    result = bracket_check(
+        table, year=2025, as_of=date(2026, 1, 1), through=date(2025, 12, 31),
+        irpf_net_income_minor=5600000, contributions_added_back_minor=400000,
+        worker_kind="individual", alta_periods=[(date(2025, 1, 1), None)],
+        elections=[BaseElection(date(2025, 1, 1), "base", 120000)],
+    )
+    assert result["status"] == "below_bracket"
+    assert result["bracket"]["tramo"] == 11
+    assert result["bracket"]["max_base_minor"] == 490950
+    assert result["estimated_additional_minor"] == 200469
+
+
 @pytest.mark.parametrize("net,contributions,start,through,elections,expected", [
     # (22,000 + 4,000) x .93 x 30 / 365 = 1,987.39726 EUR/month.
     # (1,209.15 - 950.98) x 12 x .315 = 975.8826 EUR additional.
