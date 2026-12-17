@@ -8,6 +8,7 @@ from contextlib import closing
 from ..dashboard_service import build_dashboard_from_db
 from ..public_demo_runtime import AS_OF as DEMO_AS_OF
 from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 import re
 import json
 import mimetypes
@@ -335,9 +336,12 @@ class FinancialsService:
                 2026, quarter=4, activities=db.list_business_activities(),
             )
             policy = value.get("policy") or {}
-            if (str(policy.get("difficult_expenses_rate")) == str(rule.rate)
-                    and str(policy.get("difficult_expenses_cap")) == str(rule.annual_cap_eur)):
-                return value
+            try:
+                if (Decimal(str(policy.get("difficult_expenses_rate"))) == rule.rate
+                        and Decimal(str(policy.get("difficult_expenses_cap"))) == rule.annual_cap_eur):
+                    return value
+            except InvalidOperation:
+                pass
             try:
                 fresh = build_dashboard_from_db(db, period_key=period_key, as_of=self.today)
             except CalculationBlocked:

@@ -29,6 +29,10 @@ class TaxRulesTests(unittest.TestCase):
             2026, quarter=4, activities=[{"irpf_method": "estimacion_directa_normal"}],
         )
         self.assertEqual(normal.rate, 0)
+        generic = difficult_expense_rule_for_year(
+            2026, quarter=4, activities=[{"irpf_method": "estimacion_directa"}],
+        )
+        self.assertEqual(generic, difficult_expense_rule_for_year(2026, quarter=4))
         self.assertEqual(calculate_difficult_expenses(2023, Decimal("1000.00"), Decimal("0.00")), Decimal("70.00"))
         self.assertEqual(calculate_difficult_expenses(2024, Decimal("1000.00"), Decimal("0.00")), Decimal("50.00"))
         self.assertEqual(

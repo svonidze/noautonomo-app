@@ -318,7 +318,8 @@ def difficult_expense_rule_for_year(
         if row.get("irpf_method") and str(row.get("starts_on") or "")[:7] <= f"{year}-{end_month:02d}"
         and str(row.get("ends_on") or "9999-12-31") >= f"{year}-01-01"
     }
-    if methods and methods != {"estimacion_directa_simplificada"}:
+    # The generic value predates the normal/simplified split and keeps the allowance.
+    if methods - {"estimacion_directa", "estimacion_directa_simplificada"}:
         return DifficultExpenseRule(year, Decimal(0), Decimal(0), "Simplified allowance excluded")
     if year == 2026 and quarter in (None, 4):
         return DifficultExpenseRule(
