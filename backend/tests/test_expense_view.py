@@ -138,6 +138,40 @@ def test_quarter_totals_use_reviewed_register_amounts_once_before_filtering(tmp_
     assert empty["difference_minor"] == 0
 
 
+@pytest.mark.parametrize("case", ["conflicting_codes", "other_period"])
+def test_quarter_totals_follow_purchase_classification_for_ambiguous_depreciation(tmp_path, case):
+    app = demo_app(tmp_path)
+    with LedgerDB.open(app.config.database) as db:
+        purchase, _, _ = add_expense(db, "ambiguous", tax_code="domestic_input", amount=17000)
+        if case == "conflicting_codes":
+            db.add_detailed_tax_treatment(
+                transaction_id=purchase["transaction_id"], treatment_type="secondary",
+                tax_code="historical_g03", deductible_irpf_minor=6000,
+            )
+        else:
+            asset = add_asset(db, "other-period")
+            db.add_amortization_entry(
+                asset_id=asset["asset_id"], period_key="2026-Q4", amount_minor=250,
+                source_hash="other-quarter-schedule",
+            )
+            db.connection.execute(
+                "UPDATE amortization_entries SET recognition_transaction_id=? WHERE source_hash=?",
+                (purchase["transaction_id"], "other-quarter-schedule"),
+            )
+            db.connection.commit()
+
+    register = app.expenses(PERIOD, query="ambiguous")
+    assert len(register["rows"]) == 1
+    row = register["rows"][0]
+    if case == "conflicting_codes":
+        assert row["tax_code"] == "unknown"
+    assert row["expense_kind"] == "purchase"
+    # Neither an ambiguous code nor another quarter's schedule establishes depreciation here.
+    reviewed = register["summary"]["purchase"]["reviewed_total"]
+    assert reviewed["known_amount_minor"] == 24000 + 17000
+    assert app.quarter_totals(PERIOD)["expenses"]["known_amount_minor"] == reviewed["known_amount_minor"]
+
+
 def test_quarter_totals_include_signed_register_corrections(tmp_path):
     app = demo_app(tmp_path)
     with LedgerDB.open(app.config.database) as db:
@@ -260,19 +294,20 @@ def test_zero_negative_missing_and_terminal_amounts(tmp_path):
     assert result["summary"]["amortization"]["reviewed_total"]["count"] == 7
 
 
-def test_expense_http_endpoint_is_session_protected_and_validates_paging(tmp_path):
+def test_expense_and_quarter_endpoints_require_session_and_validate_parameters(tmp_path):
     app = demo_app(tmp_path)
     server = LocalAccountingServer(("127.0.0.1", 0), app)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         connection = HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
-        connection.request("GET", f"/api/expenses?period={PERIOD}")
-        response = connection.getresponse()
-        denied = json.loads(response.read())
-        assert response.status == 400  # Missing-cookie guard remains unchanged.
-        assert denied["code"] == "session_forbidden"
-        assert "rows" not in denied
+        for endpoint in ("expenses", "quarter-totals"):
+            connection.request("GET", f"/api/{endpoint}?period={PERIOD}")
+            response = connection.getresponse()
+            denied = json.loads(response.read())
+            assert response.status == 400
+            assert denied["code"] == "session_forbidden"
+            assert not {"rows", "income", "expenses", "difference_minor"}.intersection(denied)
         for period, expected in ((PERIOD, 200), ("2026-Q5", 400)):
             connection.request("GET", f"/api/quarter-totals?period={period}",
                                headers={"Cookie": "autonomo_session=test-expense-session"})

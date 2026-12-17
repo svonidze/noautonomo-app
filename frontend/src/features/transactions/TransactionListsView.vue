@@ -187,19 +187,19 @@ function copy(row: TransactionRow) {
               <h3 :id="`expenses-${kind}`">
                 {{ t(kind === 'purchase' ? 'expense.purchase' : 'expense.amortization') }}
               </h3>
-              <p>
-                {{
-                  t('expense.quarterTotal', {
-                    amount: eur(page.summary[kind].reviewed_total.amount_eur, locale),
-                  })
-                }}
-              </p>
-              <p v-if="page.summary[kind].reviewed_total.missing_amount_count">
-                {{ t('expense.missing') }}
-              </p>
-              <p v-if="kind === 'amortization'" class="expense-explanation">
-                {{ t('expense.explanation') }}
-              </p>
+              <template v-if="kind === 'amortization'">
+                <p>
+                  {{
+                    t('expense.quarterTotal', {
+                      amount: eur(page.summary.amortization.reviewed_total.amount_eur, locale),
+                    })
+                  }}
+                </p>
+                <p v-if="page.summary.amortization.reviewed_total.missing_amount_count">
+                  {{ t('expense.missing') }}
+                </p>
+                <p class="expense-explanation">{{ t('expense.explanation') }}</p>
+              </template>
               <div class="expense-terms">
                 <span>{{ t('transactions.status') }} <TermHelp term="posting" /></span
                 ><span>IRPF <TermHelp term="IRPF" /></span
