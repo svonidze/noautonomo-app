@@ -14,6 +14,8 @@ For complete command-driven accounting flows, read the [agent workflow](docs/AGE
 - Add income invoices and expense documents, keeping the originals as evidence.
 - Review missing details and tax treatment before approving and posting entries.
 - See income, expenses and working tax figures for each quarter.
+- Use the [calendar](docs/user/CALENDAR.md) to review confirmed payments,
+  expected receipts, government actions and tax deadlines across quarters.
 - Track equipment and depreciation, spreading its deductible cost over time.
 - Keep tax filing receipts and customer VAT checks alongside your records.
 - Track [government cases and correspondence](docs/user/GOVERNMENT_CASES.md),

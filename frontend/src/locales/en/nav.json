@@ -10,5 +10,6 @@
   "nav.review": "Review",
   "nav.settings": "Settings",
   "nav.taxes": "Taxes",
-  "nav.governmentCases": "Cases and notices"
+  "nav.governmentCases": "Cases and notices",
+  "nav.calendar": "Calendar"
 }
