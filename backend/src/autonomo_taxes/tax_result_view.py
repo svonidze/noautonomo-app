@@ -366,6 +366,7 @@ def _payment_evidence_by_obligation(
     connection: sqlite3.Connection,
     *,
     period_key: str,
+    through: date | None = None,
 ) -> dict[str, dict[str, Any]]:
     rows = connection.execute(
         """
@@ -382,10 +383,10 @@ def _payment_evidence_by_obligation(
         FROM payments pay
         JOIN obligations o ON o.obligation_id = pay.obligation_id
         JOIN periods p ON p.period_id = o.period_id
-        WHERE p.period_key = ?
+        WHERE p.period_key = ? AND (? IS NULL OR pay.paid_on <= ?)
         ORDER BY pay.paid_on, pay.payment_id
         """,
-        (period_key,),
+        (period_key, through.isoformat() if through else None, through.isoformat() if through else None),
     ).fetchall()
     grouped: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
@@ -571,6 +572,7 @@ def build_tax_summary(
     tax_forms: Mapping[str, Mapping[str, Any]],
     cached: Mapping[str, Any],
     as_of: date,
+    payment_through: date | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     phase = _period_phase(period, as_of)
     obligation_by_code = {
@@ -580,6 +582,7 @@ def build_tax_summary(
     payment_evidence = _payment_evidence_by_obligation(
         connection,
         period_key=str(period["period_key"]),
+        through=payment_through,
     )
     forms = {
         form_code: _tax_form_summary(

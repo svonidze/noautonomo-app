@@ -13,6 +13,7 @@ from .intake_service import IntakeService
 from .settings import SettingsService
 from .annual import AnnualService
 from .government import GovernmentService
+from .calendar import CalendarService
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class RuntimeConfig:
 
 
 class AccountingService(
+    CalendarService,
     AnnualService,
     GovernmentService,
     QueryService,
