@@ -18,22 +18,35 @@ BUYER = re.compile(
     r"(?im)^[ \t]*(?:bill(?:ed)?\s+to|sold\s+to|invoice\s+to|"
     r"facturad[oa]\s+a|datos\s+del\s+cliente|cliente|destinatario|"
     r"billing address|rechnung\s+an|rechnungsempf[aä]nger|factur[ée]\s+[àa])\b[ \t]*:?[ \t]*"
-    r"|^[ \t]*(?:buyer|customer|recipient|acheteur|k[aä]ufer)[ \t]*(?::[ \t]*|$)"
+    r"|^[ \t]*(?:buyer|customer|recipient|acheteur|k[aä]ufer)\b"
+    r"(?:[ \t]*:?[ \t]+misc(?:ellaneous)?[ \t]*$|[ \t]*(?::[ \t]*|$))"
 )
 END_BUYER = re.compile(
-    r"(?i)^(?:ship(?:ped)? to|enviar a|date of issue|invoice date|date due|"
-    r"fecha\b|description\b|descripci[oó]n\b|subtotal\b|total\b|"
+    r"(?i)^(?:ship(?:ped)? to|enviar a|date of issue|invoice date|date due|due date|"
+    r"fecha\b|(?:qty|quantity)[ \t]+description\b|description\b|descripci[oó]n\b|subtotal\b|total\b|"
     r"amount (?:due|paid)\b|payment\b|invoice number\b|n[uú]mero de factura\b|"
     r"supplier\b|seller\b|proveedor\b|issued by\b|from\s*:)"
 )
-TAX_ID = re.compile(
-    r"(?i)^(?:(?:tax\s*id|vat(?:\s*(?:reg(?:istration)?\.?\s+)?(?:id|no|number))?|"
+TAX_LABEL = (
+    r"(?:tax\s*id|vat(?:\s*(?:reg(?:istration)?\.?\s+)?(?:id|no|number))?|"
     r"nif-iva|nif\s*/\s*(?:cif|nie)|nif|nie|cif|dni)"
+)
+TAX_ID = re.compile(
+    rf"(?i)^(?:{TAX_LABEL}"
     r"\b\.?\s*[:#]?\s*(?P<labelled>.+)|(?P<bare>(?:ES[ -]?)?"
     r"(?:[0-9]{8}[A-Z]|[A-Z][0-9]{7}[0-9A-Z])))$"
 )
+INLINE_TAX_ID = re.compile(rf"(?i)[,;][ \t]*(?={TAX_LABEL}\b)")
+NAME_LABEL = re.compile(r"(?i)^(?:name|nombre)(?:[ \t]*:[ \t]*|[ \t]+)")
+ADDRESS_LABEL = re.compile(r"(?i)^(?:address|city)(?:[ \t]*:[ \t]*|[ \t]+)")
+BUYER_PHONE = re.compile(r"(?i)(?:phone|tel(?:ephone)?\.?|fax)[ \t]*:?[ \t]+[+\d][\d(). +\-]*")
+ADJACENT_DATE = re.compile(
+    r"(?i)[ \t]+(?:today date|invoice date|due date|date due|peri(?:od|d) (?:start|end))"
+    r"[ \t]*:?[ \t]*(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})$"
+)
 SPAIN = {"es", "esp", "españa", "espana", "spain", "espagne", "spanien"}
 TRAILING_COUNTRY = re.compile(r"^(?P<street>.+?),\s*(?P<country>[^,]+)$")
+SUFFIX_POSTCODE = re.compile(r"(?i)[ \t]+(?:zip(?: code)?|postal code|postcode)[ \t]*:?[ \t]+(\d{5})$")
 SPANISH_POSTAL_CODE = re.compile(r"\b(?:0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3}\b")
 ISSUE_DATE = re.compile(
     r"(?im)^\s*(?:date of issue|invoice date|fecha de (?:emisi[oó]n|factura))"
@@ -86,6 +99,8 @@ def _buyer_lines(text: str) -> list[str]:
         line = line.strip()
         if END_BUYER.match(line):
             break
+        # PDF extraction can put a neighbouring invoice date on the buyer row.
+        line = ADJACENT_DATE.sub("", line)
         if line:
             lines.append(line)
     return lines
@@ -121,11 +136,15 @@ def match_recipient(text: str, profile: Mapping[str, Any]) -> tuple[str, str]:
     identifiers = set()
     buyer_details = []
     for line in lines:
-        identifier = TAX_ID.fullmatch(line)
-        if identifier:
-            identifiers.add(_tax_id(identifier["labelled"] or identifier["bare"]))
-        elif not re.fullmatch(r"[^\s@]+@[^\s@]+", line):
-            buyer_details.append(line)
+        if BUYER_PHONE.fullmatch(line) or re.fullmatch(r"[^\s@]+@[^\s@]+", line):
+            continue
+        fields = INLINE_TAX_ID.split(NAME_LABEL.sub("", line)) if not buyer_details else [line]
+        for field in fields:
+            identifier = TAX_ID.fullmatch(field)
+            if identifier:
+                identifiers.add(_tax_id(identifier["labelled"] or identifier["bare"]))
+            else:
+                buyer_details.append(field)
 
     raw_name = buyer_details[0] if buyer_details else ""
     name = normalize_counterparty_name(raw_name)
@@ -134,6 +153,9 @@ def match_recipient(text: str, profile: Mapping[str, Any]) -> tuple[str, str]:
     countries = set()
     street_lines = []
     for line in address_lines:
+        line = ADDRESS_LABEL.sub("", line)
+        if postal := SUFFIX_POSTCODE.search(line):
+            line = f"{postal[1]} {line[:postal.start()]}"
         labelled = re.fullmatch(r"(?i)(?:country|pa[ií]s)\s*:\s*(.+)", line)
         if labelled or line.casefold() in SPAIN:
             countries.add((labelled[1] if labelled else line).casefold())
