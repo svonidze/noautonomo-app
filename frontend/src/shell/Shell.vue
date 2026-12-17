@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ThemeSwitch from '../vue/ThemeSwitch.vue';
 import { computed, ref, watch } from 'vue';
 import { useShell } from './controller.ts';
 import { routeUrl, views } from './routes.ts';
@@ -142,6 +143,7 @@ const refreshLabel = computed(() =>
         }}</span></a
       >
     </nav>
+    <ThemeSwitch v-if="!runtime.readOnly" class="sidebar-theme" />
   </aside>
   <main class="workspace">
     <aside v-if="runtime.readOnly" class="public-demo-banner" aria-label="Demo">

@@ -1,4 +1,5 @@
 {
+  "settings.form.darkTheme": "Tema oscuro",
   "settings.form.activities": "Actividades fiscales",
   "settings.form.activitiesNote": "Datos de alta usados en los libros contables. Cambiar códigos o regímenes requiere justificantes y un procedimiento aparte; aquí estos datos son de solo lectura.",
   "settings.form.applied": "Límite local utilizado en esta ejecución: {count}",

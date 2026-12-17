@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ThemeSwitch from '../../vue/ThemeSwitch.vue';
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import {
@@ -350,6 +351,7 @@ defineExpose({ canLeave, isDirty, isBusy: () => pending.value });
       </section>
       <section class="settings-panel" aria-labelledby="settings-interface-title">
         <h2 id="settings-interface-title">{{ t('settings.form.interface') }}</h2>
+        <ThemeSwitch v-if="!context.services.readOnly" />
         <label
           >{{ t('settings.form.language')
           }}<select id="settings-locale" :value="locale" @change="chooseLocale">
