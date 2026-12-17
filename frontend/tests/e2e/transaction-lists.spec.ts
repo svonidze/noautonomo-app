@@ -197,6 +197,36 @@ test('expense refresh retains expanded rows, defers during help, and disposes po
   expect(requests).toBe(before);
 });
 
+test('a partial purchase total appears once and depreciation keeps its own total', async ({
+  page,
+}) => {
+  const data = expensePage('partial', [row(), row(OTHER)]);
+  await page.route('**/api/expenses?**', (route) =>
+    route.fulfill({
+      json: {
+        ...data,
+        rows: [row(), { ...row(OTHER), amount_eur: null }],
+        summary: {
+          purchase: {
+            reviewed_total: { amount_eur: null, known_amount_minor: 9000, missing_amount_count: 1 },
+          },
+          amortization: data.summary.amortization,
+        },
+      },
+    }),
+  );
+  await page.goto('/expenses?period=2026-Q3');
+  await expect(page.locator('.quarter-totals strong')).toHaveText('90,00 €');
+  await expect(page.locator('.quarter-partial')).toHaveText(/без суммы в EUR .*1/);
+  const purchases = page.locator('[aria-labelledby="expenses-purchase"] header');
+  await expect(purchases).toBeVisible();
+  await expect(purchases).not.toContainText('за весь квартал');
+  await expect(purchases).not.toContainText('Не хватает данных о сумме');
+  await expect(page.locator('[aria-labelledby="expenses-amortization"] header')).toContainText(
+    'за весь квартал: 0,00 €',
+  );
+});
+
 test('quarter totals agree across registers and taxes, including a missing conversion', async ({
   page,
 }) => {
