@@ -45,3 +45,33 @@ test('partial registers, missing baselines and changed forecasts are distinct', 
       ?.stale,
   ).toBe(true);
 });
+
+test('a late receipt and a change of invoice date never move income or update a filed amount', () => {
+  const alternate = {
+    ...register,
+    irpf: {
+      ...register.irpf!,
+      entries: [
+        { ...shifted, issued_on: '2026-10-12', payment_dates: ['2027-01-03'] },
+        register.irpf!.entries[1],
+      ],
+    },
+  };
+  const { moved, ...before } = reconcileIrpf(register, calculation)!;
+  const { moved: afterMoved, ...after } = reconcileIrpf(alternate, calculation)!;
+  expect(after).toEqual(before);
+  expect(afterMoved[0].change).toBe(moved[0].change);
+});
+test('a prior filing difference appears separately from current invoice transfers', () => {
+  const filed = {
+    ...calculation,
+    source: 'filed' as const,
+    allowance_minor: null,
+    previous_boxes_minor: { '01': 2225000, '02': 298100 },
+  };
+  const r = reconcileIrpf(register, filed)!;
+  expect(r.priorRevenueChange).toBe(-25000);
+  expect(r.incomeAdjustment).toBe(0);
+  expect(r.incomeDelta).toBe(1279000);
+  expect(r.priorNet + r.netChange).toBe(filed.boxes_minor['03']);
+});

@@ -5,6 +5,7 @@ import { useLocale } from '../../vue/locale.ts';
 import type { QuarterTotals } from '../transactions/model.ts';
 import type { IrpfCalculation, TaxSummary } from './model.ts';
 import { formPayment } from './presentation.ts';
+import IncomeDates from '../transactions/IncomeDates.vue';
 import { reconcileIrpf } from './irpf.ts';
 
 const props = defineProps<{
@@ -26,6 +27,25 @@ const total = computed(
     props.summary?.estimated_payable_minor ??
     props.summary?.filed_payable_minor,
 );
+const comparison = computed(() => {
+  const c = props.calculation,
+    books = ledger.value;
+  if (!books || c?.source !== 'filed' || books.ytd_expenses_minor == null) return [];
+  const income = books.prior_income_minor + books.income_minor;
+  return [
+    { label: t('taxes.boxes.130.01'), filed: c.boxes_minor['01'], current: income },
+    {
+      label: t('taxes.boxes.130.02'),
+      filed: c.boxes_minor['02'],
+      current: books.ytd_expenses_minor,
+    },
+    {
+      label: t('taxes.boxes.130.03'),
+      filed: c.boxes_minor['03'],
+      current: income - books.ytd_expenses_minor,
+    },
+  ].filter((row) => row.current !== row.filed);
+});
 const groups = computed(() => {
   const c = props.calculation,
     r = bridge.value;
@@ -114,7 +134,7 @@ const groups = computed(() => {
         </div>
         <div>
           {{ money(row.register_minor)
-          }}<small>{{ formatDateText(row.register_date, locale) }}</small>
+          }}<IncomeDates :item="row" :registered-on="row.register_date" />
         </div>
         <div :class="{ 'irpf-moved': row.irpf_period !== row.register_period }">
           <span class="irpf-mobile-label">{{ t('irpf.recognition') }}</span>
@@ -122,7 +142,7 @@ const groups = computed(() => {
           }}<small
             >{{ formatDateText(row.irpf_date, locale) }} · {{ money(row.income_minor) }}</small
           >
-          <small v-if="!row.attributed">{{ t('irpf.defaultDate') }}</small>
+          <small>{{ t(row.attributed ? 'irpf.reviewedDate' : 'irpf.defaultDate') }}</small>
         </div>
         <strong
           ><span class="irpf-mobile-label">{{
@@ -132,6 +152,14 @@ const groups = computed(() => {
             row.irpf_period === totals.period ? money(row.income_minor) : t('irpf.outside')
           }}</strong
         >
+        <small v-if="row.register_period !== row.irpf_period" class="irpf-transfer">
+          {{
+            t('irpf.transfer', {
+              register: period(row.register_period),
+              tax: period(row.irpf_period),
+            })
+          }}
+        </small>
       </div>
       <div v-for="(fx, index) in ledger.fx" :key="index" class="irpf-line">
         <div>
@@ -150,6 +178,16 @@ const groups = computed(() => {
         ><strong>{{ money(ledger.income_minor) }}</strong>
       </div>
     </div>
+    <section v-if="comparison.length" class="irpf-comparison">
+      <h3>{{ t('irpf.compareTitle') }}</h3>
+      <div v-for="row in comparison" :key="row.label">
+        <strong>{{ row.label }}</strong>
+        <span>{{ t('irpf.filedAmount', { amount: money(row.filed) }) }}</span>
+        <span>{{ t('irpf.bookAmount', { amount: money(row.current) }) }}</span>
+        <strong>{{ t('irpf.change', { amount: signed(row.current - row.filed) }) }}</strong>
+      </div>
+      <p>{{ t('irpf.snapshotNote') }}</p>
+    </section>
     <p v-if="bridge?.stale" class="period-note">{{ t('irpf.stale') }}</p>
     <template v-else-if="calculation && bridge">
       <h3>{{ t('irpf.how') }}</h3>

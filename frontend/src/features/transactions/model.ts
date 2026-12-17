@@ -76,6 +76,9 @@ export const listUrl = (kind: 'expense' | 'income', period: string, query = '') 
   `/${kind === 'expense' ? 'expenses' : 'income'}?${new URLSearchParams({ period, ...(kind === 'expense' && query ? { q: query } : {}) })}`;
 
 export interface IrpfIncome {
+  issued_on: string | null;
+  service_on: string | null;
+  payment_dates: string[];
   transaction_id: string;
   document_number: string;
   counterparty: string;
@@ -95,4 +98,5 @@ export interface QuarterIrpf {
   prior_income_minor: number;
   prior_expenses_minor: number;
   prior_allowance_minor: number;
+  ytd_expenses_minor: number;
 }

@@ -73,7 +73,9 @@ const figures = computed(() => {
     <template v-else-if="figures.length">
       <dl>
         <div v-for="row in figures" :key="row.label">
-          <dt :class="{ 'visually-hidden': view !== 'taxes' }">{{ t(row.label) }}</dt>
+          <dt :class="{ 'visually-hidden': view === 'expense' }">
+            {{ t(view === 'income' ? 'irpf.registerIncome' : row.label) }}
+          </dt>
           <dd>
             <strong>{{
               eur(row.known_amount_minor == null ? null : row.known_amount_minor / 100, locale)

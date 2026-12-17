@@ -1,8 +1,10 @@
 """Read-only explanation of register dates, IRPF recognition and Modelo 130."""
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
+from .income_dates import income_dates
 from .ledger_db import LedgerDB, default_period_bounds
 from .modelo130 import difficult_expenses
 from .tax_engine import CalculationBlocked, project_tax_rows
@@ -15,7 +17,7 @@ def _period(day: date) -> str:
     return f"{day.year}-Q{(day.month - 1) // 3 + 1}"
 
 
-def quarter_irpf(db: LedgerDB, period: str) -> dict[str, Any]:
+def quarter_irpf(db: LedgerDB, period: str, *, private_root: Path | None = None) -> dict[str, Any]:
     """Current reviewed books, independent of the existence of a filed snapshot."""
     start, end = map(date.fromisoformat, default_period_bounds(period))
     rows = load_tax_rows(
@@ -23,17 +25,20 @@ def quarter_irpf(db: LedgerDB, period: str) -> dict[str, Any]:
         include_approved_periods={period}, through=end,
     )
     selected = project_tax_rows(rows, "irpf", date(start.year, 1, 1), end)
+    invoices = [
+        row for row in rows
+        if row.component == "transaction" and row.kind == "income" and row.include_modelo130
+        and period in {_period(row.tax_date), _period(row.effective_date("irpf"))}
+    ]
+    dates = income_dates(db, invoices, private_root)
     entries = []
-    for row in rows:
-        if row.component != "transaction" or row.kind != "income" or not row.include_modelo130:
-            continue
+    for row in invoices:
         day = row.effective_date("irpf")
-        if _period(row.tax_date) != period and _period(day) != period:
-            continue
         if row.irpf_basis and row.irpf_basis.error:
             raise CalculationBlocked("Stale IRPF attribution")
         basis = row.irpf_basis or row
         entries.append({
+            **dates[row.transaction_id],
             "transaction_id": row.transaction_id,
             "document_number": row.document_number,
             "counterparty": row.counterparty_name,
@@ -65,6 +70,10 @@ def quarter_irpf(db: LedgerDB, period: str) -> dict[str, Any]:
             })
     quarter = int(period[-1])
     activities = db.list_business_activities()
+    rule = difficult_expense_rule_for_year(start.year, quarter=quarter, activities=activities)
+    allowance = difficult_expenses(
+        prior_income + income, prior_expenses + expenses, rate=rule.rate, cap=rule.annual_cap_eur,
+    )
     prior_rule = difficult_expense_rule_for_year(
         start.year, quarter=max(1, quarter - 1), activities=activities,
     )
@@ -79,6 +88,7 @@ def quarter_irpf(db: LedgerDB, period: str) -> dict[str, Any]:
         "prior_income_minor": int(prior_income * 100),
         "prior_expenses_minor": int((prior_expenses + prior_allowance) * 100),
         "prior_allowance_minor": int(prior_allowance * 100),
+        "ytd_expenses_minor": int((prior_expenses + expenses + allowance) * 100),
     }
 
 

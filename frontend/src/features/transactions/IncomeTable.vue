@@ -7,6 +7,7 @@ import { effectiveCurrency } from '../../core/fx.ts';
 import AmountEurCell from '../../components/AmountEurCell.vue';
 import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
+import IncomeDates from './IncomeDates.vue';
 import TermHelp from '../../components/TermHelp.vue';
 import { copyable, type TransactionRow, type QuarterIrpf } from './model.ts';
 const props = defineProps<{
@@ -34,7 +35,7 @@ const minor = (value: number | null | undefined) =>
     <table>
       <thead>
         <tr>
-          <th>{{ t('transactions.date') }}</th>
+          <th>{{ t('irpf.dates') }}</th>
           <th>{{ t('transactions.counterpartyDocument') }}</th>
           <th>{{ t('transactions.status') }} <TermHelp term="posting" /></th>
           <th>{{ t('transactions.originalAmount') }}</th>
@@ -52,8 +53,12 @@ const minor = (value: number | null | undefined) =>
           :key="row.transaction_id"
           :data-transaction-id="row.transaction_id"
         >
-          <td :data-label="t('transactions.date')">
-            {{ formatDateText(row.transaction_date, locale) }}
+          <td :data-label="t('irpf.dates')">
+            <IncomeDates
+              :item="item"
+              :issued-on="row.document_issued_on"
+              :registered-on="row.transaction_date"
+            />
           </td>
           <td class="cell-primary" :data-label="t('transactions.counterpartyDocument')">
             <strong>{{
@@ -87,7 +92,10 @@ const minor = (value: number | null | undefined) =>
                 >{{ formatDateText(item.irpf_date, locale) }} ·
                 {{ minor(item.income_minor) }}</small
               >
-              <small v-if="!item.attributed">{{ t('irpf.defaultDate') }}</small>
+              <small>{{ t(item.attributed ? 'irpf.reviewedDate' : 'irpf.defaultDate') }}</small>
+              <small v-if="item.irpf_period !== row.period_key" class="irpf-moved">{{
+                t('irpf.otherPeriod')
+              }}</small>
             </template>
             <span v-else>—</span>
           </td>

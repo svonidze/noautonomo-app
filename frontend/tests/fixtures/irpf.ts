@@ -4,6 +4,9 @@ import type { IrpfCalculation } from '../../src/features/overview/model.ts';
 export const shifted = {
   transaction_id: '11111111-1111-4111-8111-111111111111',
   document_number: 'SYN-A7',
+  issued_on: '2026-10-04',
+  service_on: '2026-09-28',
+  payment_dates: ['2026-12-28'],
   counterparty: 'Example Studio',
   register_date: '2026-10-04',
   register_period: '2026-Q4',
@@ -25,6 +28,9 @@ export const register: QuarterTotals = {
         ...shifted,
         transaction_id: '22222222-2222-4222-8222-222222222222',
         document_number: 'SYN-B8',
+        issued_on: '2026-11-03',
+        service_on: null,
+        payment_dates: [],
         register_date: '2026-11-04',
         irpf_date: '2026-11-04',
         irpf_period: '2026-Q4',
@@ -42,6 +48,7 @@ export const register: QuarterTotals = {
     prior_income_minor: 2200000,
     prior_expenses_minor: 300000,
     prior_allowance_minor: 100000,
+    ytd_expenses_minor: 561000,
   },
 };
 export const calculation: IrpfCalculation = {

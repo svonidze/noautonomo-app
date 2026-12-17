@@ -173,7 +173,10 @@ class QueryService:
         with closing(self._connect()) as connection:
             connection.execute("BEGIN")
             try:
-                irpf = quarter_irpf(LedgerDB(connection), period)
+                irpf = quarter_irpf(
+                    LedgerDB(connection), period,
+                    private_root=None if self.config.public_demo else self.config.private_root,
+                )
             except CalculationBlocked:
                 # Missing FX or an invalid attribution must not hide the gross register.
                 irpf = None

@@ -3232,3 +3232,31 @@ textarea {
   .irpf-head { display: none; }
   .irpf-mobile-label { display:block; font-size:.8rem; color:var(--muted); font-weight:400; }
 }
+
+.income-dates { display: grid; gap: 3px; font-size: .86rem; }
+@media (min-width: 1009px) {
+  #transactions-table .income-dates { min-width: 158px; }
+  #transactions-table .irpf-date { max-width: 220px; }
+  #transactions-table td.amount { min-width: 104px; }
+}
+.income-dates > span { color: var(--muted); }
+.irpf-line > strong { text-align: right; }
+.irpf-breakdown .irpf-transfer {
+  grid-column: 1 / -1;
+  text-align: left;
+  color: var(--warning-text);
+  margin: 0;
+}
+.irpf-comparison { background: var(--surface-muted); padding: 14px; margin-top: 16px; border-radius: var(--radius); }
+.irpf-comparison h3 { margin: 0 0 10px; }
+.irpf-comparison > div {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: .9rem;
+}
+@media (max-width: 760px) {
+  .irpf-comparison > div { grid-template-columns: 1fr; gap: 4px; }
+}

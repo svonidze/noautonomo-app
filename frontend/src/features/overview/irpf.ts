@@ -26,7 +26,7 @@ export function reconcileIrpf(totals: QuarterTotals, calculation?: IrpfCalculati
   const fxLoss = ledger.fx.reduce((n, x) => n - Math.min(x.amount_minor, 0), 0);
   const preview = calculation.source === 'preview';
   const priorCostChange = preview ? ledger.prior_expenses_minor - beforeExpenses : 0;
-  const priorRevenueChange = preview ? ledger.prior_income_minor - beforeIncome : 0;
+  const priorRevenueChange = ledger.prior_income_minor - beforeIncome;
   const withheld = b['06'] ?? 0;
   return {
     income,
