@@ -48,6 +48,42 @@ def test_recognizes_alternate_recipient_labels(label):
     assert match_recipient(text, PROFILE)[0] == "tax_id"
 
 
+@pytest.mark.parametrize(
+    ("name", "inline_id", "country", "extra", "result"),
+    [
+        ("Taxpayer Example", ", NIE X0000000A", "Spain", "", "tax_id"),
+        ("Example Taxpayer", "", "Spain", "", "name_address"),
+        ("Another Buyer", ", NIE X0000000A", "Spain", "", "name_conflict"),
+        ("Example Taxpayer", ", NIE SYNTH-OTHER-BUYER", "Spain", "", "tax_id_conflict"),
+        ("Example Taxpayer", ", NIE X0000000A", "Spain", "NIF: SYNTH-OTHER-BUYER\n", "tax_id_conflict"),
+        ("Example Taxpayer", ", NIE X0000000A", "Portugal", "", "address_conflict"),
+    ],
+)
+def test_customer_block_with_buyer_fields_and_adjacent_invoice_dates(
+    name, inline_id, country, extra, result,
+):
+    text = (
+        "Synthetic Supplier\nNIF: X0000000A\nCustomer Misc\n"
+        f"Name {name}{inline_id} Today Date 2025-03-05\n"
+        "Address Calle Example 7 Due Date 2025-04-15\n"
+        f"City Example City, {country} ZIP 28080 Period Start 2025-01-01\n"
+        f"Phone +00 000 00 00 00 Perid End 2025-02-28\n{extra}"
+        "Qty Description Unit Price TOTAL\nSynthetic Product\n"
+        "Payment Wire Transfer\nName\n"
+    )
+    assert match_recipient(text, PROFILE)[0] == result
+
+
+def test_inline_tax_id_in_supplier_block_does_not_identify_customer():
+    text = (
+        "Name Example Taxpayer, NIE X0000000A\n"
+        "Customer ID: SYNTH-CUSTOMER\n"
+        "Invoice Date: 2025-03-05\n"
+        "Qty Description Unit Price TOTAL\n"
+    )
+    assert match_recipient(text, PROFILE)[0] == "buyer_missing"
+
+
 @pytest.mark.parametrize(("name", "country", "tax_id", "result"), [
     ("Example Taxpayer", "Spain", "ESX0000000A", "tax_id"),
     ("Taxpayer Example", "Spain", "ESX0000000A", "tax_id"),
