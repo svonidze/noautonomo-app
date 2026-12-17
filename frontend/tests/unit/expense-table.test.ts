@@ -45,6 +45,23 @@ function mount(overrides: Partial<TransactionRow>, kind: ExpenseKind = 'purchase
   return Array.from(root.querySelectorAll('tbody td'));
 }
 
+test('an unfinished expense with a server review action links directly to the draft', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const cells = mount({
+    transaction_id: id,
+    lifecycle_status: 'needs_review',
+    ui_context: {
+      domain: 'transaction',
+      state: 'needs_review',
+      actions: [{ kind: 'review', transaction_id: id, period: '2025-Q2' }],
+    },
+  });
+  expect(cells[2]!.querySelector('a')?.getAttribute('href')).toContain(
+    `/review/${id}?period=2025-Q2`,
+  );
+  expect(cells[2]!.querySelector('[data-status-help]')).toBeNull();
+});
+
 test.each(['en', 'ru'] as const)(
   'original amounts, EUR amounts and FX uncertainty stay distinct in %s',
   async (locale) => {

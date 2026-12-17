@@ -100,7 +100,7 @@ test('original amounts, EUR conversion with clickable FX details, and manual rev
         locale === 'ru' ? 'Курс в EUR не подтверждён' : 'EUR exchange rate is not confirmed',
       );
       await expect(foreign).toContainText(
-        locale === 'ru' ? 'Нужна ручная проверка документа' : 'Document needs manual review',
+        locale === 'ru' ? 'Подтвердите данные счета' : 'Confirm invoice details',
       );
       await expect(missing).toContainText(
         locale === 'ru' ? 'Не хватает данных о сумме' : 'Amount information is missing',

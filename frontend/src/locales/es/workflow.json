@@ -114,5 +114,8 @@
   "workflow.tools": "Herramientas",
   "workflow.useCurrentFacts": "Usar datos actuales",
   "workflow.useSettlementRate": "Usar el tipo real del banco",
-  "workflow.withholdingEur": "Retención, EUR"
+  "workflow.withholdingEur": "Retención, EUR",
+  "workflow.optionalDecisionReason": "Comentario sobre la decisión (opcional)",
+  "workflow.remaining.confirmDocument": "Confirma que los datos y los importes coinciden con el original",
+  "workflow.remaining.supplier": "¿Quién emitió la factura?"
 }

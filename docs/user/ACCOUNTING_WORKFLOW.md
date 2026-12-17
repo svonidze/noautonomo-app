@@ -28,7 +28,7 @@ administrative operation; it never appears in the expense form.
    number, issue date, transaction date and gross amount; the currency and
    booking date sit under one folded line while they are EUR and the
    transaction date. Select the business activity and enter the business
-   purpose and decision basis.
+   purpose. The app records the decision when you confirm and post.
 3. A supplier that already matches shows as one line; **Change** opens the
    search. Search the supplier by name or tax identifier. Select the existing
    card when its identifier matches. **New supplier** creates a card only at
@@ -59,12 +59,13 @@ administrative operation; it never appears in the expense form.
    runs only those steps. The warning survives reopening the posted expense.
    Never re-create or re-post the expense to repair a refresh failure.
 
-A readable original can be checked manually after extraction fails: confirm
-that its facts were inspected and explain the manual review. This closes only
-supported structural/classification issues belonging to this document. Missing
-or altered originals, closed/future periods, unresolved unrelated blockers and
-unreviewed tax/FX decisions remain blocking. The application cannot make an
-incomplete period ready by silently resolving its other issues.
+If extraction misses the issue date, total, or currency, intake asks for the
+missing value and keeps the selected source. In the expense form, confirm that
+the invoice facts and amounts match the original. The app records that answer
+with the tax decision and resolves this invoice's supported extraction issues
+when it posts. Missing or altered originals, closed or future periods,
+unresolved unrelated blockers, and unreviewed tax or FX decisions still block
+posting.
 
 Incoming supplier invoices require a recipient check before approval or posting.
 The recipient's Spanish NIF must match the taxpayer profile, or the full name

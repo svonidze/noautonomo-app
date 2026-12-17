@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { eur, formatDateText, formatPeriod } from '../../core/format.ts';
 import { effectiveCurrency } from '../../core/fx.ts';
+import { helpAdapter } from '../../vue/help.ts';
 import { followSpaLink, type ViewServices, documentHref, viewHref } from '../../vue/services.ts';
 import AmountEurCell from '../../components/AmountEurCell.vue';
 import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
@@ -40,6 +41,22 @@ const headers = computed(() =>
 const date = (value?: string) => formatDateText(value, locale.value);
 const money = (value: unknown) => eur(value, locale.value);
 const matched = (row: TransactionRow) => row.asset_match_count === 1 && row.asset_id;
+const reviewLinks = computed(() => {
+  const links: Record<string, string> = {};
+  if (amortization.value || props.services?.readOnly) return links;
+  for (const row of props.rows) {
+    if (row.ui_context.state !== 'needs_review') continue;
+    const action = helpAdapter().reviewAction(row.ui_context);
+    if (action) {
+      const query = new URLSearchParams({
+        period: action.period || props.period,
+        returnTo: props.returnUrl,
+      });
+      links[row.transaction_id] = `/review/${encodeURIComponent(action.transaction_id)}?${query}`;
+    }
+  }
+  return links;
+});
 </script>
 <template>
   <div class="table-wrap">
@@ -150,10 +167,20 @@ const matched = (row: TransactionRow) => row.asset_match_count === 1 && row.asse
           </td>
           <td role="cell" :data-label="headers[2]">
             <div>
-              <StatusCell :context="row.ui_context" /><small
-                v-if="row.lifecycle_status === 'approved'"
-                class="expense-note"
-                >{{ t('expense.unposted') }}</small
+              <StatusCell
+                :context="row.ui_context"
+                :label="reviewLinks[row.transaction_id] ? t('expense.reviewDraft') : undefined"
+                :bare="!!reviewLinks[row.transaction_id]"
+              />
+              <a
+                v-if="reviewLinks[row.transaction_id]"
+                class="text-button"
+                :href="viewHref(services, reviewLinks[row.transaction_id])"
+                @click="followSpaLink($event, navigate)"
+                >{{ t('expense.reviewAction') }}</a
+              ><small v-if="row.lifecycle_status === 'approved'" class="expense-note">{{
+                t('expense.unposted')
+              }}</small
               ><small v-if="row.is_future_dated === true" class="expense-note">{{
                 t('expense.future', { date: date(row.transaction_date) })
               }}</small>

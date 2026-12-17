@@ -114,5 +114,8 @@
   "workflow.tools": "Tools",
   "workflow.useCurrentFacts": "Use current facts",
   "workflow.useSettlementRate": "Use the actual bank rate",
-  "workflow.withholdingEur": "Withholding, EUR"
+  "workflow.withholdingEur": "Withholding, EUR",
+  "workflow.optionalDecisionReason": "Comment on the decision (optional)",
+  "workflow.remaining.confirmDocument": "Confirm that the invoice details and amounts match the original",
+  "workflow.remaining.supplier": "Who issued the invoice?"
 }
