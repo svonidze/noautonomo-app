@@ -114,7 +114,8 @@
   Count equipment purchases once and keep depreciation in its own section.
   Search, pagination and the income list limit do not affect these figures.
 - `GET /api/quarter-totals?period=YYYY-Qn` returns known cents and missing
-  counts per side. Expenses reuses the register's purchase reviewed total.
+  counts per side. Show the register's reviewed purchase total only at the
+  top of Expenses. Keep the separate depreciation total in its own section.
   Show known amounts with a missing count and leave the difference unavailable
   if either side is incomplete. An empty quarter has three known zeros.
   These display figures do not affect tax calculations or settlement.
