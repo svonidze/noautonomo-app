@@ -17,13 +17,23 @@ class TaxRulesTests(unittest.TestCase):
         self.assertEqual(difficult_expense_rate_for_year(2023), Decimal("0.07"))
         self.assertEqual(difficult_expense_rate_for_year(2024), Decimal("0.05"))
         self.assertEqual(difficult_expense_rate_for_year(2025), Decimal("0.05"))
-        self.assertEqual(difficult_expense_rate_for_year(2026), Decimal("0.05"))
-        self.assertEqual(difficult_expense_rule_for_year(2026).annual_cap_eur, DIFFICULT_EXPENSE_CAP_EUR)
+        self.assertEqual(difficult_expense_rate_for_year(2026), Decimal("0.10"))
+        self.assertEqual(difficult_expense_rate_for_year(2027), Decimal("0.05"))
+        self.assertEqual(difficult_expense_rule_for_year(2026).annual_cap_eur, Decimal("3000.00"))
+        for quarter in (1, 2, 3):
+            rule = difficult_expense_rule_for_year(2026, quarter=quarter)
+            self.assertEqual(rule.rate, Decimal("0.05"))
+            self.assertEqual(rule.annual_cap_eur, DIFFICULT_EXPENSE_CAP_EUR)
+        self.assertEqual(difficult_expense_rule_for_year(2026, quarter=4), difficult_expense_rule_for_year(2026))
+        normal = difficult_expense_rule_for_year(
+            2026, quarter=4, activities=[{"irpf_method": "estimacion_directa_normal"}],
+        )
+        self.assertEqual(normal.rate, 0)
         self.assertEqual(calculate_difficult_expenses(2023, Decimal("1000.00"), Decimal("0.00")), Decimal("70.00"))
         self.assertEqual(calculate_difficult_expenses(2024, Decimal("1000.00"), Decimal("0.00")), Decimal("50.00"))
         self.assertEqual(
             calculate_difficult_expenses(2026, Decimal("100000.00"), Decimal("0.00")),
-            Decimal("2000.00"),
+            Decimal("3000.00"),
         )
 
     def test_recognizes_dynamic_form_filenames(self):

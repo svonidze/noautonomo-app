@@ -117,7 +117,9 @@ def ledger_bracket_check(
             load_tax_rows(db, year, allow_authoritative_history=True, through=through),
             "irpf", start, through,
         )
-        rule = difficult_expense_rule_for_year(year)
+        rule = difficult_expense_rule_for_year(
+            year, quarter=(through.month + 2) // 3, activities=db.list_business_activities(),
+        )
         support = calculate_modelo100_business_support(
             tax_rows,
             year=year,

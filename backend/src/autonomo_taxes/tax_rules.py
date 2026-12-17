@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 import re
-from typing import Literal
+from typing import Iterable, Literal, Mapping
 
 from .money import cents
 
@@ -305,14 +305,34 @@ FORM_RULES: dict[str, FormRule] = {
 }
 
 
-def difficult_expense_rule_for_year(year: int) -> DifficultExpenseRule:
+def difficult_expense_rule_for_year(
+    year: int, *, quarter: int | None = None,
+    activities: Iterable[Mapping[str, object]] = (),
+) -> DifficultExpenseRule:
+    """Simplified direct estimation. Omit quarter for a full-year return."""
+    if quarter is not None and quarter not in (1, 2, 3, 4):
+        raise ValueError("Invalid quarter")
+    end_month = (quarter or 4) * 3
+    methods = {
+        row["irpf_method"] for row in activities
+        if row.get("irpf_method") and str(row.get("starts_on") or "")[:7] <= f"{year}-{end_month:02d}"
+        and str(row.get("ends_on") or "9999-12-31") >= f"{year}-01-01"
+    }
+    if methods and methods != {"estimacion_directa_simplificada"}:
+        return DifficultExpenseRule(year, Decimal(0), Decimal(0), "Simplified allowance excluded")
+    if year == 2026 and quarter in (None, 4):
+        return DifficultExpenseRule(
+            year, Decimal("0.10"), Decimal("3000.00"),
+            "RDL 43/2026 art. 2.Dos, LIRPF DA 67.1 and 67.3, general rate. "
+            "https://www.boe.es/eli/es/rdl/2026/11/24/43",
+        )
     return DifficultExpenseRule(
         year=year,
         rate=Decimal("0.07") if year == 2023 else Decimal("0.05"),
         annual_cap_eur=DIFFICULT_EXPENSE_CAP_EUR,
         source_citation=(
             "AEAT IRPF estimacion directa simplificada: gastos de dificil justificacion; "
-            "7% para 2023 y 5% en el resto, con limite anual de 2.000 EUR."
+            "7% en 2023 o tipo ordinario del 5%, con limite anual de 2.000 EUR."
         ),
     )
 

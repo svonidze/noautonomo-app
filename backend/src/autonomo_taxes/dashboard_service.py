@@ -26,7 +26,9 @@ def build_dashboard_from_db(db: LedgerDB, *, period_key: str, as_of: date) -> di
                                    include_approved_periods={period_key})
     dashboard = build_current_quarter_dashboard(
         actual_rows=actual_rows, projected_rows=projected_rows, period_key=period_key, as_of=as_of,
-        difficult_expenses_rate=difficult_expense_rule_for_year(year).rate,
+        difficult_expenses_rate=difficult_expense_rule_for_year(
+            year, quarter=quarter, activities=db.list_business_activities(),
+        ).rate,
         previous_positive_casilla_07=_previous_filed_positive(db, year, quarter),
         previous_negative_carry=_previous_filed_negative_carry(db, year, quarter),
         previous_vat_compensation=_previous_filed_vat_compensation(db, year, quarter),

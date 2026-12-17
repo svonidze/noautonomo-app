@@ -3028,7 +3028,7 @@ def _build_period_preparation_context(
         include_approved_periods={period_key},
     )
     obligations = db.list_obligations_with_deadlines(period_key=period_key)
-    rule = difficult_expense_rule_for_year(year)
+    rule = difficult_expense_rule_for_year(year, quarter=quarter, activities=db.list_business_activities())
     dashboard = build_current_quarter_dashboard(
         actual_rows=actual_rows,
         projected_rows=projected_rows,
@@ -3162,7 +3162,7 @@ def _cmd_period_shadow_close(args: argparse.Namespace) -> int:
             allow_authoritative_history=True,
             include_approved_periods={args.period},
         )
-        rule = difficult_expense_rule_for_year(year)
+        rule = difficult_expense_rule_for_year(year, quarter=quarter, activities=db.list_business_activities())
         dashboard = build_current_quarter_dashboard(
             actual_rows=actual_rows,
             projected_rows=projected_rows,
@@ -4986,7 +4986,7 @@ def _cmd_calculate(args: argparse.Namespace) -> int:
             rows,
             modelo303_periods=modelo303_periods,
             modelo303_opening_compensation=modelo303_opening_compensation,
-            business_activities=db.list_business_activities() if args.form == "100" else (),
+            business_activities=db.list_business_activities() if args.form in {"100", "130"} else (),
             annual_adjustment_rows=(
                 adjustment_rows(db, args.year)
                 if args.form == "100" else ()
@@ -5102,7 +5102,10 @@ def _calculate(
     business_activities: Iterable[dict[str, Any]] = (),
     annual_adjustment_rows: Iterable[TaxRow] = (),
 ) -> CalculationResult:
-    rule = difficult_expense_rule_for_year(args.year)
+    business_activities = list(business_activities)
+    rule = difficult_expense_rule_for_year(
+        args.year, quarter=args.quarter if args.form == "130" else None, activities=business_activities,
+    )
     if args.form == "130":
         _, report = calculate_modelo130_rows(
             rows,
