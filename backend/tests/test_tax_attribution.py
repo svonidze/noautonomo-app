@@ -370,3 +370,33 @@ def test_posting_preserves_attribution_but_document_revocation_invalidates_it(tm
         assert attribution_view(db, identifier)['stale'] is True
         with pytest.raises(CalculationBlocked, match='Source facts changed'):
             calc130(load_tax_rows(db, 2025), 2025)
+
+
+def test_irpf_register_shows_transfers_in_both_quarters_and_separates_fx(tmp_path):
+    from autonomo_taxes.irpf_breakdown import quarter_irpf
+
+    with initialize(tmp_path / "periods.sqlite") as db:
+        tx = source(db, tmp_path, day="2026-10-03")
+        packet = decision(db, tx, irpf_date="2026-09-28", iva_date="2026-10-15")
+        packet["decision"]["fx"][0]["date"] = "2026-10-21"
+        packet["decision"]["fx"][1]["date"] = "2026-11-18"
+        apply_attribution(db, packet, actor="test")
+        before = list(db.connection.iterdump())
+        q3, q4 = (quarter_irpf(db, period) for period in ("2026-Q3", "2026-Q4"))
+        assert q3["entries"] == q4["entries"] == [{
+            "transaction_id": tx, "document_number": "DEMO-NORTH-41",
+            "counterparty": "Example North Services",
+            "register_date": "2026-10-03", "register_period": "2026-Q4", "register_minor": 94000,
+            "attributed": True, "irpf_date": "2026-09-28", "irpf_period": "2026-Q3", "income_minor": 92000,
+        }]
+        assert q3["income_minor"] == 92000
+        assert q3["fx"] == []
+        assert q4["prior_income_minor"] == 92000
+        assert q4["prior_allowance_minor"] == 4600
+        assert q4["income_minor"] == 1500
+        assert q4["expenses_minor"] == 300
+        assert q4["fx"] == [
+            {"document_number": "DEMO-NORTH-41", "date": "2026-10-21", "amount_minor": 1500},
+            {"document_number": "DEMO-NORTH-41", "date": "2026-11-18", "amount_minor": -300},
+        ]
+        assert list(db.connection.iterdump()) == before

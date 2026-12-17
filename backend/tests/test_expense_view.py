@@ -127,7 +127,9 @@ def test_quarter_totals_use_reviewed_register_amounts_once_before_filtering(tmp_
     assert len(app.transactions(PERIOD, entry_type="income")) == 250
     purchase = app.expenses(PERIOD, query="no such row", limit=1)["summary"]["purchase"]["reviewed_total"]
     assert purchase["known_amount_minor"] == 24000
-    assert app.quarter_totals(PERIOD) == {
+    totals = app.quarter_totals(PERIOD)
+    assert totals.pop("irpf")["entries"] == []  # no IRPF treatment on these register rows
+    assert totals == {
         "period": PERIOD,
         "income": {"known_amount_minor": 25000, "missing_amount_count": 0},
         "expenses": {"known_amount_minor": 24000, "missing_amount_count": 0},
@@ -170,6 +172,7 @@ def test_quarter_totals_suppress_difference_for_missing_original_rate(tmp_path, 
     assert totals["income"] == {"known_amount_minor": 0, "missing_amount_count": int(entry == "income")}
     assert totals["expenses"] == {"known_amount_minor": 24000, "missing_amount_count": int(entry == "expense")}
     assert totals["difference_minor"] is None
+    assert totals["irpf"] is None
 
 
 def test_asset_links_ambiguity_precedence_and_issue_counts(tmp_path):

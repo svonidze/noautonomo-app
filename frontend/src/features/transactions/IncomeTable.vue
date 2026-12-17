@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { type ViewServices, documentHref } from '../../vue/services.ts';
 import { useLocale } from '../../vue/locale.ts';
 import { eur, formatDateText, formatPeriod } from '../../core/format.ts';
@@ -7,15 +8,20 @@ import AmountEurCell from '../../components/AmountEurCell.vue';
 import AmountOriginalCell from '../../components/AmountOriginalCell.vue';
 import StatusCell from '../../components/StatusCell.vue';
 import TermHelp from '../../components/TermHelp.vue';
-import { copyable, type TransactionRow } from './model.ts';
+import { copyable, type TransactionRow, type QuarterIrpf } from './model.ts';
 const props = defineProps<{
   services?: ViewServices;
   rows: TransactionRow[];
   target: string | null;
+  irpf?: QuarterIrpf | null;
   query: string;
   copy: (row: TransactionRow) => void;
 }>();
 const { locale, t } = useLocale();
+const displayRows = computed(() => {
+  const recognition = new Map(props.irpf?.entries.map((item) => [item.transaction_id, item]));
+  return props.rows.map((row) => ({ row, item: recognition.get(row.transaction_id) }));
+});
 function copy(row: TransactionRow) {
   if (props.services?.readOnly) return;
   props.copy(row);
@@ -33,7 +39,7 @@ const minor = (value: number | null | undefined) =>
           <th>{{ t('transactions.status') }} <TermHelp term="posting" /></th>
           <th>{{ t('transactions.originalAmount') }}</th>
           <th>{{ t('transactions.amountEur') }}</th>
-          <th>{{ t('transactions.irpfDeduction') }} <TermHelp term="IRPF" /></th>
+          <th>{{ t('irpf.recognition') }} <TermHelp term="IRPF" /></th>
           <th>IVA <TermHelp term="IVA" /></th>
           <th>
             <span class="visually-hidden">{{ t('tables.actions') }}</span>
@@ -41,7 +47,11 @@ const minor = (value: number | null | undefined) =>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row.transaction_id" :data-transaction-id="row.transaction_id">
+        <tr
+          v-for="{ row, item } in displayRows"
+          :key="row.transaction_id"
+          :data-transaction-id="row.transaction_id"
+        >
           <td :data-label="t('transactions.date')">
             {{ formatDateText(row.transaction_date, locale) }}
           </td>
@@ -68,8 +78,18 @@ const minor = (value: number | null | undefined) =>
               missing-hint="expense"
             />
           </td>
-          <td class="amount" :data-label="t('transactions.irpfDeduction')">
-            {{ minor(row.deductible_irpf_minor) }}
+          <td class="irpf-date" :data-label="t('irpf.recognition')">
+            <template v-if="item">
+              <strong :class="{ 'irpf-moved': item.irpf_period !== row.period_key }">{{
+                formatPeriod(item.irpf_period, locale)
+              }}</strong>
+              <small
+                >{{ formatDateText(item.irpf_date, locale) }} ·
+                {{ minor(item.income_minor) }}</small
+              >
+              <small v-if="!item.attributed">{{ t('irpf.defaultDate') }}</small>
+            </template>
+            <span v-else>—</span>
           </td>
           <td class="amount" data-label="IVA">{{ minor(row.deductible_vat_minor) }}</td>
           <td>

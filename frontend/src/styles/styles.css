@@ -3199,3 +3199,36 @@ textarea {
     text-decoration: underline;
   }
 }
+
+/* The register and the IRPF date may belong to different quarters. */
+.income-irpf-summary, .irpf-breakdown { padding: 18px 20px; }
+.income-irpf-summary p, .irpf-breakdown p, .irpf-breakdown small, .irpf-date small {
+  display: block; color: var(--muted); font-size: .88rem; margin: 4px 0 0;
+}
+.irpf-moved { color: var(--warning-text); font-weight: 650; }
+.irpf-date, .irpf-date small { white-space: normal; min-width: 126px; }
+.irpf-breakdown { min-width: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.irpf-breakdown h2, .irpf-breakdown h3, .irpf-breakdown h4 { margin: 0; font-size: 1.05rem; }
+.irpf-breakdown h3 { margin-top: 20px; }
+.irpf-invoices { margin-top: 14px; }
+.irpf-line { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.irpf-line > :last-child { text-align: right; }
+.irpf-head { font-size: .82rem; font-weight: 650; color: var(--muted); border: none; }
+.irpf-ledger-total, .irpf-math dl div { display: flex; justify-content: space-between; gap: 10px; }
+.irpf-mobile-label { display: none; }
+.irpf-ledger-total > :last-child { flex-shrink: 0; max-width: 50%; text-align: right; }
+.irpf-ledger-total { background: var(--surface-muted); padding: 10px 12px; border-radius: var(--radius); }
+.irpf-math { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; margin-top: 18px; }
+.irpf-math h4 { color: var(--accent-dark); font-size: .95rem; }
+.irpf-math dl { margin: 6px 0; }
+.irpf-math dl div { padding: 6px 0; font-size: .92rem; }
+.irpf-math dd { margin: 0; text-align: right; flex-shrink: 0; max-width: 48%; }
+.irpf-math .total { border-top: 1px solid var(--line); font-weight: 700; }
+@media (max-width: 760px) {
+  .irpf-math { grid-template-columns: 1fr; }
+  .irpf-line { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .irpf-line > :nth-child(2) { text-align: right; }
+  .irpf-breakdown { padding: 14px; }
+  .irpf-head { display: none; }
+  .irpf-mobile-label { display:block; font-size:.8rem; color:var(--muted); font-weight:400; }
+}

@@ -17,6 +17,8 @@ from uuid import UUID
 from ..expense_view import (
     REVIEWED_STATUSES, enrich_expense_context, expense_page, is_amortization, transaction_amount_minor,
 )
+from ..irpf_breakdown import quarter_irpf
+from ..tax_engine import CalculationBlocked
 from ..fx_projection import effective_transaction_original, load_fx_rate_details
 from ..ledger_db import open as open_ledger_db
 from ..posting import build_posting_preview
@@ -169,6 +171,12 @@ class QueryService:
         income = {"known_amount_minor": 0, "missing_amount_count": 0}
         expenses = income.copy()
         with closing(self._connect()) as connection:
+            connection.execute("BEGIN")
+            try:
+                irpf = quarter_irpf(LedgerDB(connection), period)
+            except CalculationBlocked:
+                # Missing FX or an invalid attribution must not hide the gross register.
+                irpf = None
             rows = connection.execute(
                 f"""
                 SELECT t.entry_type, t.lifecycle_status, t.amount_eur_minor, t.amount_minor,
@@ -202,6 +210,7 @@ class QueryService:
             "period": period,
             "income": income,
             "expenses": expenses,
+            "irpf": irpf,
             "difference_minor": None if incomplete else income["known_amount_minor"] - expenses["known_amount_minor"],
         }
 

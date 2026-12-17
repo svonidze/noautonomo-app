@@ -13,7 +13,10 @@ import json
 import mimetypes
 from ..analytics_series import AnalyticsQuery, build_analytics
 from ..aeat_documents import unified_aeat_documents
-from ..ledger_db import SchemaVersionError
+from ..ledger_db import LedgerDB, SchemaVersionError
+from ..irpf_breakdown import modelo130_breakdown
+from ..tax_engine import CalculationBlocked
+from ..tax_rules import difficult_expense_rule_for_year
 from .common import RETA_ELECTION_FIELDS, RETA_UNAVAILABLE_NULL_FIELDS
 from ..reta_ledger import RetaInputUnavailable, ledger_bracket_check
 from ..expense_view import expense_summary
@@ -157,8 +160,12 @@ class FinancialsService:
                 cached=cached,
                 as_of=self.today if self.config.public_demo else (as_of or self.today),
             )
+            breakdown = modelo130_breakdown(
+                LedgerDB(connection), period, tax_summary["forms"]["130"], tax_forms["modelo130"], cached,
+            )
         return {
             "period": period,
+            "irpf_calculation": breakdown,
             "period_state": period_state,
             "obligations": obligations,
             "tax_preview": _compact_tax_preview(cached),
@@ -310,19 +317,32 @@ class FinancialsService:
                 value = build_dashboard_from_db(db, period_key=period_key, as_of=self.today)
             return json.loads(json.dumps(value, default=str))
         from ..tax_attribution import attribution_state_hash
-        with open_ledger_db(self.config.database, read_only=True) as db:
-            attribution_hash = attribution_state_hash(db)
-        candidates = (self.config.cache_root / period_key / "dashboard.json",)
-        for path in candidates:
-            if path.is_file():
-                try:
-                    value = json.loads(path.read_text(encoding="utf-8"))
-                except (OSError, json.JSONDecodeError):
-                    continue
-                if value.get("period") == period_key and value.get("tax_attribution_state_hash") == attribution_hash:
-                    return value
-        return {}
 
+        path = self.config.cache_root / period_key / "dashboard.json"
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+        if not isinstance(value, dict) or value.get("period") != period_key:
+            return {}
+        with open_ledger_db(self.config.database, read_only=True) as db:
+            if value.get("tax_attribution_state_hash") != attribution_state_hash(db):
+                return {}
+            if period_key != "2026-Q4" or not value.get("tax_arithmetic_preview"):
+                return value
+            # A pre-RDL cache may still match the ledger. Never write on GET.
+            rule = difficult_expense_rule_for_year(
+                2026, quarter=4, activities=db.list_business_activities(),
+            )
+            policy = value.get("policy") or {}
+            if (str(policy.get("difficult_expenses_rate")) == str(rule.rate)
+                    and str(policy.get("difficult_expenses_cap")) == str(rule.annual_cap_eur)):
+                return value
+            try:
+                fresh = build_dashboard_from_db(db, period_key=period_key, as_of=self.today)
+            except CalculationBlocked:
+                return {}
+            return json.loads(json.dumps(fresh, default=str))
 
     def aeat_documents(
         self,

@@ -39,6 +39,7 @@ export interface QuarterAmount {
   missing_amount_count: number;
 }
 export interface QuarterTotals {
+  irpf?: QuarterIrpf | null;
   period: string;
   income: QuarterAmount;
   expenses: QuarterAmount;
@@ -73,3 +74,25 @@ export const copyable = (row: TransactionRow, target: string | null) =>
   !['duplicate', 'rejected', 'void'].includes(row.document_status || '');
 export const listUrl = (kind: 'expense' | 'income', period: string, query = '') =>
   `/${kind === 'expense' ? 'expenses' : 'income'}?${new URLSearchParams({ period, ...(kind === 'expense' && query ? { q: query } : {}) })}`;
+
+export interface IrpfIncome {
+  transaction_id: string;
+  document_number: string;
+  counterparty: string;
+  register_date: string;
+  register_period: string;
+  register_minor: number;
+  irpf_date: string;
+  attributed: boolean;
+  irpf_period: string;
+  income_minor: number;
+}
+export interface QuarterIrpf {
+  entries: IrpfIncome[];
+  fx: { document_number: string; date: string; amount_minor: number }[];
+  income_minor: number;
+  expenses_minor: number;
+  prior_income_minor: number;
+  prior_expenses_minor: number;
+  prior_allowance_minor: number;
+}

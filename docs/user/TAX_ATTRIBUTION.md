@@ -11,6 +11,27 @@ results in transaction review and posted transaction detail. Source document
 turnover remains a document-date view. The tax cards and annual business figures
 use the reviewed tax dates.
 
+## Reading the quarterly figures
+
+Income lists each invoice under its transaction date. The IRPF column shows
+the recognition date, quarter and amount. Without a separate IRPF decision,
+the transaction date applies. A date in this column does not prove receipt
+of a bank transfer.
+
+Taxes shows the invoices belonging to either the register or the IRPF
+quarter. For example, an October invoice recognized in September contributes
+to third-quarter income. In the fourth quarter its invoice amount is removed
+from the register total. Any reviewed October exchange gain adds income
+separately, while a loss adds expenses.
+
+The four steps reconcile income, deductible expenses, net income and the
+instalment. The change in the year-to-date allowance is shown separately
+from corrections to earlier quarters. The final step uses the selected
+Modelo 130 figures and adds positive IVA due where available. Payment
+confirmation remains separate. Use **Recalculate** if the saved figures
+disagree with current entries. Old fourth-quarter 2026 forecasts using
+the prior allowance are rebuilt in memory when read. Filed snapshots stay intact.
+
 ## Operator review
 
 A source transaction and its document must already be reviewed. Attribution does

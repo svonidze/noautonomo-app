@@ -11,6 +11,7 @@ const props = defineProps<{
   purchase?: QuarterAmount;
 }>();
 const { locale, t } = useLocale();
+const emit = defineEmits<{ loaded: [data: QuarterTotals | undefined] }>();
 const totals = shallowRef<QuarterTotals>();
 const failed = ref(false);
 const retry = ref(0);
@@ -18,6 +19,7 @@ watch(
   [() => props.period, () => props.view, retry],
   async ([period, view], _, onCleanup) => {
     totals.value = undefined;
+    emit('loaded', undefined);
     failed.value = false;
     // The paginated register already includes the full quarter in the same read as its rows.
     if (view === 'expense') return;
@@ -29,7 +31,14 @@ watch(
       const result = (await props.request(
         '/api/quarter-totals?period=' + encodeURIComponent(period),
       )) as QuarterTotals;
-      if (current) totals.value = result;
+      if (current && result.period !== period) {
+        failed.value = true;
+        return;
+      }
+      if (current) {
+        totals.value = result;
+        emit('loaded', result);
+      }
     } catch {
       if (current) failed.value = true;
     }
