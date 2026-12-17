@@ -134,6 +134,21 @@ def test_receipt_and_payment_are_independent(ledger, paid, status, balance):
     assert bool(other["attention"]) == (paid != 40000)
 
 
+def test_filed_form_without_settlement_summary_leaves_no_open_balance(ledger):
+    db, service = ledger
+    db.add_obligation(period_key="2026-Q4", obligation_code="111", filing_status="filed", determination="due")
+    db.create_filing_snapshot(
+        "2026-Q4", filed_on="2027-01-15", status="baseline", form_code="111",
+        submission_reference="TEST-RECEIPT-111", source_reference="test.pdf", payload={"filed_values": {}},
+    )
+    data = service.calendar("2027-01-01", "2027-02-02", as_of=date(2028, 2, 8))
+    actions = {e["kind"]: e for e in data["events"] if e.get("form") == "111"}
+    assert actions["deadline"]["status"] == "done"
+    assert actions["pay"]["status"] == "verify" and actions["pay"]["flow"] is None
+    assert not data["totals"]["unknown_due"]
+    assert not [e for e in data["attention"] if e.get("form") == "111"]
+
+
 def test_quarterly_exemptions_and_unconfirmed_payments(ledger):
     db, service = ledger
     db.add_obligation(

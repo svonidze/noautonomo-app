@@ -327,6 +327,10 @@ def _tax_events(db, today, load_cache):
                 payment_through=date.fromisoformat(today),
             )
             summaries[period] = summary["forms"]
+        if code not in {"130", "303"} and complete:
+            # No settlement summary exists for these forms: a filed return is a check, not a debt.
+            yield _event(prefix + "pay", deadline, "pay", "tax", "verify", **info)
+            continue
         tax = summaries.get(period, {}).get(code, {})
         outstanding = tax.get("outstanding_minor")
         state = tax.get("settlement_status")
