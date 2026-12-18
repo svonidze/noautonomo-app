@@ -644,7 +644,9 @@ def _renta_totals(
         return {**empty, "renta_status": "blocked"}
     if not rows and not annual_rows:
         return empty
-    rule = difficult_expense_rule_for_year(year)
+    rule = difficult_expense_rule_for_year(
+        year, quarter=(through.month + 2) // 3, activities=db.list_business_activities(),
+    )
     values = calculate_modelo100_business_support(
         rows, year=year, difficult_expenses_rate=rule.rate,
         difficult_expenses_cap=rule.annual_cap_eur,

@@ -24,6 +24,9 @@ reports your final income.
   differences netted (art. 44.2.a and 46.2). Base changes take effect on
   1 January, March, May, July, September or November (art. 45.1). A partial
   month pays thirtieths of its base (art. 47.1).
+- [Orden PJC/178/2025 arts. 18 and 37](https://www.boe.es/buscar/act.php?id=BOE-A-2025-3780):
+  the 2025 tramos, bases and rates (31.4 % in total) are in
+  [reference/reta/2025.json](../../reference/reta/2025.json).
 - [Orden PJC/297/2026 art. 18 and 37](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7296):
   the 2026 tramos, bases and rates (31.5 % in total). The values are in
   [reference/reta/2026.json](../../reference/reta/2026.json).
@@ -36,6 +39,7 @@ Import the table of the year once. The file is validated and stored byte for
 byte; importing the same file again changes nothing.
 
 ```sh
+autonomo-tax reta table import --input reference/reta/2025.json
 autonomo-tax reta table import --input reference/reta/2026.json
 ```
 

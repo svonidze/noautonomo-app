@@ -568,7 +568,8 @@ def test_modelo100_cli_reports_new_activity_reduction_from_explicit_facts(
 
     assert main(command) == 0
     values = json.loads(capsys.readouterr().out)["values"]
-    assert values["business_net_income"] == "28500.00"
+    assert values["difficult_expenses"] == "3000.00"
+    assert values["business_net_income"] == "27000.00"
     assert values["new_activity_reduction_status"] == "unknown"
     assert values["new_activity_reduction_missing_facts"] == [
         "prior_activity_before_start",
@@ -587,11 +588,11 @@ def test_modelo100_cli_reports_new_activity_reduction_from_explicit_facts(
     ) == 0
     report = json.loads(capsys.readouterr().out)
     values = report["values"]
-    assert values["business_net_income"] == "28500.00"
+    assert values["business_net_income"] == "27000.00"
     assert values["new_activity_reduction_status"] == "eligible"
     assert values["new_activity_reduction_window_years"] == [2026, 2027]
-    assert values["new_activity_reduction_base"] == "28500.00"
-    assert values["new_activity_reduction_amount"] == "5700.00"
+    assert values["new_activity_reduction_base"] == "27000.00"
+    assert values["new_activity_reduction_amount"] == "5400.00"
     assert any("never in Modelo 130" in warning for warning in report["warnings"])
 
     assert main(command + ["--new-activity-former-employer-over-half", "yes"]) == 0

@@ -11,6 +11,48 @@ results in transaction review and posted transaction detail. Source document
 turnover remains a document-date view. The tax cards and annual business figures
 use the reviewed tax dates.
 
+## Reading the quarterly figures
+
+Income lists each invoice under its transaction date. Check the service
+month, invoice issue date and recorded receipts alongside the IRPF column.
+Under accrual accounting the work can belong to an earlier quarter even if
+the customer pays months later. The IRPF column shows the recognition date,
+quarter and amount. When no separate decision exists, the screen identifies
+the transaction date as the fallback. Receipt dates do not move income.
+
+The service month comes from the issued invoice's service date or the
+service end in reviewed supporting records. The payment dates come from
+positive, directly matched client receipts (exact or manual), or, if absent,
+from the linked review evidence. Several dates can indicate instalments.
+An unknown date means the available records did not establish it. An FX
+adjustment alone does not establish a receipt.
+
+On private installations, the reviewed attribution can reference a local
+JSON workpaper in `prepare/` or `maintenance/` under the configured private
+root. The reader accepts a uniquely linked invoice and transaction in a date
+matrix, with matching dates across scenarios, or a confirmed bank settlement
+bound to the receipt event. It does not scan directories, fetch remote
+files or expose evidence paths. The original transactions stay unchanged.
+
+Taxes shows the invoices belonging to either the register or the IRPF
+quarter. For example, an October invoice recognized in September contributes
+to third-quarter income. In the fourth quarter its invoice amount is removed
+from the register total. Any reviewed October exchange gain adds income
+separately, while a loss adds expenses.
+
+The four steps reconcile income, deductible expenses, net income and the
+instalment. The change in the year-to-date allowance is shown separately
+from corrections to earlier quarters. The final step uses the selected
+Modelo 130 figures and adds positive IVA due where available. Payment
+confirmation remains separate. Use **Recalculate** if the saved figures
+disagree with current entries. Old fourth-quarter 2026 forecasts using
+the prior allowance are rebuilt in memory when read. Filed snapshots stay intact.
+
+For filed returns the comparison shows where the current books differ from
+the year-to-date amounts declared in Modelo 130. A positive difference means
+the amount in the books is higher. The comparison does not amend the return
+or determine whether a correction is required.
+
 ## Operator review
 
 A source transaction and its document must already be reviewed. Attribution does

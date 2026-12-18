@@ -8,7 +8,7 @@ from pathlib import Path
 from .modelo130 import Modelo130Result
 from .money import format_es, cents
 from .parsers import LedgerEntry
-from .tax_rules import DIFFICULT_EXPENSE_CAP_EUR, difficult_expense_rate_for_year
+from .tax_rules import DIFFICULT_EXPENSE_CAP_EUR, difficult_expense_rule_for_year
 
 
 def write_ledger(path: Path, entries: list[LedgerEntry]) -> None:
@@ -71,7 +71,7 @@ def write_markdown_report(
     lines.append("## Summary")
     lines.append("")
     lines.append(f"- Income YTD: **{format_es(calculated.casilla_01)} EUR**")
-    lines.append(f"- Deductible expenses before 5%: **{format_es(calculated.deductible_before_difficult)} EUR**")
+    lines.append(f"- Deductible expenses before allowance: **{format_es(calculated.deductible_before_difficult)} EUR**")
     lines.append(f"- Gastos dificil justificacion: **{format_es(calculated.difficult_expenses)} EUR**")
     lines.append(f"- Casilla 02 total expenses: **{format_es(calculated.casilla_02)} EUR**")
     lines.append(f"- Casilla 19 to pay/deduct: **{format_es(calculated.casilla_19)} EUR**")
@@ -84,10 +84,11 @@ def write_markdown_report(
             target_label = "Xolo target deductible expenses under selected policy"
             gap_label = "Unexplained deductible gap under selected policy"
         else:
+            rule = difficult_expense_rule_for_year(year, quarter=quarter)
             target_before = _deductible_before_from_total(
                 target["01"],
                 target["02"],
-                rate=difficult_expense_rate_for_year(year),
+                rate=rule.rate, cap=rule.annual_cap_eur,
             )
             target_label = "Xolo implied deductible expenses before difficult-expenses provision"
             gap_label = "Unexplained deductible gap before difficult-expenses provision"
@@ -100,11 +101,11 @@ def write_markdown_report(
         lines.append("")
         lines.append(f"- Final expense source: **{expense_source_summary.get('source')}**")
         lines.append(
-            "- Local parsed deductible before 5%: "
+            "- Local parsed deductible before allowance: "
             f"**{format_es(expense_source_summary.get('local_parsed_deductible_before_5'))} EUR**"
         )
         lines.append(
-            "- Xolo ledger deductible before 5%: "
+            "- Xolo ledger deductible before allowance: "
             f"**{format_es(expense_source_summary.get('xolo_ledger_deductible_before_5'))} EUR**"
         )
         lines.append(f"- Xolo ledger file: `{expense_source_summary.get('xolo_expense_ledger')}`")
@@ -211,7 +212,7 @@ def _manual_reconciliation_block(
     known_manual = cents(sum(by_category.values(), Decimal("0.00")))
     gap = cents(target_before - calculated_before)
     lines = ["## Missing Evidence Reconciliation", ""]
-    lines.append(f"- Gap before 5% rule: **{format_es(gap)} EUR**")
+    lines.append(f"- Gap before allowance: **{format_es(gap)} EUR**")
     lines.append(f"- Manual-review documents with parseable candidate amounts: **{format_es(known_manual)} EUR**")
     lines.append(f"- Remaining gap after candidate amounts: **{format_es(gap - known_manual)} EUR**")
     lines.append("")
