@@ -29,5 +29,10 @@
   "intake.sourceAria": "Origen del documento",
   "intake.sourceGoogleDrive": "URL de Google Drive",
   "intake.sourceUpload": "Subir archivo",
-  "intake.title": "Nuevo documento"
+  "intake.title": "Nuevo documento",
+  "intake.askIssueDate": "¿Qué fecha de emisión figura en la factura?",
+  "intake.askGross": "¿Qué importe total figura en la factura?",
+  "intake.askCurrency": "¿En qué moneda está la factura?",
+  "intake.askGrossAndCurrency": "¿Qué importe total y moneda figuran en la factura?",
+  "intake.detectCurrency": "Detectar en el documento"
 }

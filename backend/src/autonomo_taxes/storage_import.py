@@ -117,6 +117,7 @@ def ingest_google_drive_url(
         "transaction_id": transaction.get("transaction_id"),
         "document_lifecycle_status": payload.get("document_lifecycle_status"),
         "review_requirements": payload.get("review_requirements", []),
+        "missing_fields": payload.get("missing_fields", []),
         "system_marker": payload.get("document_id"),
     }
 
@@ -146,9 +147,11 @@ def _google_readers(database: Path) -> list[tuple[GoogleDriveStorageAdapter, dic
 
 
 def _ingest_original(config, fields, temporary_path, drive_file_id):
-    from .services.intake_operations import ingest_fields
+    from .services.intake_operations import InvoiceIssueDateRequired, ingest_fields
     try:
         return ingest_fields(config, fields, temporary_path, drive_file_id)
+    except InvoiceIssueDateRequired:
+        raise
     except (ValueError, OSError) as exc:
         raise GoogleDriveImportError("Google Drive file could not be processed for intake") from exc
 

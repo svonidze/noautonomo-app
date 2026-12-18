@@ -29,5 +29,10 @@
   "intake.sourceAria": "Источник документа",
   "intake.sourceGoogleDrive": "Google Drive URL",
   "intake.sourceUpload": "Загрузить файл",
-  "intake.title": "Новый документ"
+  "intake.title": "Новый документ",
+  "intake.askIssueDate": "Какая дата выставления указана в счете?",
+  "intake.askGross": "Какая итоговая сумма указана в счете?",
+  "intake.askCurrency": "В какой валюте выставлен счет?",
+  "intake.askGrossAndCurrency": "Какая итоговая сумма и валюта указаны в счете?",
+  "intake.detectCurrency": "Определить по документу"
 }

@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
 import { errorMessage } from '../../core/error-message.ts';
+import { ApiError } from '../../core/http.ts';
 import { message, messageText, type UiMessage } from '../../core/i18n.ts';
 import { formatPeriod } from '../../core/format.ts';
 import {
@@ -47,7 +48,7 @@ const blank = () => ({
   issued_on: '',
   counterparty_name: '',
   document_number: '',
-  currency: 'EUR',
+  currency: '',
   gross: '',
   taxable_base: '',
   vat: '',
@@ -101,8 +102,7 @@ async function open(value: IntakeKind, options: IntakeOptions) {
   status.value = '';
   notices.value = options.noticeLines || [];
   Object.assign(values, blank());
-  if (options.prefill)
-    Object.assign(values, options.prefill, { currency: options.prefill.currency || 'EUR' });
+  if (options.prefill) Object.assign(values, options.prefill);
   else {
     const saved = loadDraft();
     if (saved) {
@@ -240,6 +240,7 @@ async function submit() {
   data.set('kind', expected.kind);
   data.set('period', expected.period);
   const request = intakeRequest(data, source.value, values.drive_url, folder.value);
+  let promptField: 'issued_on' | 'gross' | 'currency' | undefined;
   busy.value = true;
   failure.value = undefined;
   status.value = message('intake.processing');
@@ -252,6 +253,20 @@ async function submit() {
       expected,
     );
     if (!owns(id)) return;
+    const grossMissing = result.missing_fields?.includes('gross');
+    const currencyMissing = result.missing_fields?.includes('currency');
+    if (!result.transaction_id && (grossMissing || currencyMissing)) {
+      promptField = grossMissing ? 'gross' : 'currency';
+      status.value = message(
+        grossMissing
+          ? currencyMissing
+            ? 'intake.askGrossAndCurrency'
+            : 'intake.askGross'
+          : 'intake.askCurrency',
+      );
+      if (!dialog.value?.open) props.services.notify(status.value);
+      return;
+    }
     clearUnchangedDraft(draft);
     accepted.value = true;
     status.value = message('intake.accepted', {
@@ -275,11 +290,24 @@ async function submit() {
     else deliver();
   } catch (error) {
     if (owns(id)) {
-      failure.value = error;
-      status.value = '';
+      if (error instanceof ApiError && error.code === 'invoice_date_required') {
+        promptField = 'issued_on';
+        status.value = message('intake.askIssueDate');
+        if (!dialog.value?.open) props.services.notify(status.value);
+      } else {
+        failure.value = error;
+        status.value = '';
+      }
     }
   } finally {
-    if (owns(id)) busy.value = false;
+    if (owns(id)) {
+      busy.value = false;
+      if (promptField) {
+        await nextTick();
+        if (owns(id) && dialog.value?.open)
+          (form.value?.elements.namedItem(promptField) as HTMLElement | null)?.focus();
+      }
+    }
   }
 }
 const hint = computed(() => {
@@ -471,6 +499,7 @@ defineExpose({ open, close, focusDocumentNumber, isBusy: () => busy.value });
         ><label
           ><span>{{ t('fields.currency') }}</span
           ><select v-model="values.currency" name="currency" :disabled="locked">
+            <option value="">{{ t('intake.detectCurrency') }}</option>
             <option v-for="code in currencies" :key="code" :value="code">{{ code }}</option>
           </select></label
         ><label

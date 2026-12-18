@@ -170,10 +170,7 @@ const retryLoad = () =>
     ? window.location.reload()
     : void load();
 const tax = computed(() => payload.value!.decision.tax_treatment);
-const MANUAL_ISSUES = ['document_structural_review', 'document_classification_review'];
-const manual = computed(() =>
-  draft.value?.source.issues.some((issue) => MANUAL_ISSUES.includes(issue.issue_code)),
-);
+const DOCUMENT_INTAKE_ISSUES = ['document_structural_review', 'document_classification_review'];
 // The server previews verified PDF, JPEG and PNG originals only; anything else is a link.
 const previewable = computed(() => {
   const document = draft.value?.source.document;
@@ -245,7 +242,8 @@ const sourceUrl = computed(() => {
 // The document's amounts with the rate beside its IVA, then the reviewer's deductions.
 const taxField = (name: string) =>
   taxFields.find((field) => field.path === `decision.tax_treatment.${name}`)!;
-const taxFacts = ['taxable_base_minor', 'vat_minor', 'rate_basis_points'].map(taxField);
+const taxAmountFields = ['taxable_base_minor', 'vat_minor'].map(taxField);
+const taxFacts = [...taxAmountFields, taxField('rate_basis_points')];
 const taxDecisions = computed(() =>
   ['deductible_vat_minor', ...(payload.value?.asset ? [] : ['deductible_irpf_minor'])].map(
     taxField,
@@ -485,12 +483,13 @@ const copyPair = computed(() => {
     : t('expenseRules.copyPair', { irpf, vat: eur(pair.vat_minor / 100, locale.value) });
 });
 // An area rule owns the share; the tax grid does not repeat it under another label.
-const visibleTechnical = computed(() =>
-  technicalFields.filter(
+const visibleTechnical = computed(() => [
+  ...technicalFields.filter(
     (field) =>
       !rule.value?.facts.includes('area_share') || !field.path.endsWith('deductible_ratio'),
   ),
-);
+  { path: 'decision.reason', label: 'workflow.optionalDecisionReason' } satisfies FieldSpec,
+]);
 function copyIntoFields() {
   if (props.context.services.readOnly) return;
   if (!payload.value || !proposal.value || stale.value || busy.value) return;
@@ -525,37 +524,81 @@ const factPaths: Record<string, string> = {
   vat_minor: 'decision.tax_treatment.vat_minor',
   area_share: 'decision.tax_treatment.deductible_ratio',
 };
+const purposeField: FieldSpec = {
+  path: 'decision.business_purpose',
+  label: 'workflow.businessPurpose',
+};
+const missingFacts: FieldSpec[] = [
+  ...mainFacts,
+  ...moreFacts,
+  { path: 'facts.business_activity_id', label: 'workflow.businessActivity' },
+  purposeField,
+  { path: 'decision.tax_treatment.tax_code', label: 'workflow.taxClassification' },
+  { path: 'decision.tax_treatment.vat_investment_good', label: 'review.vatInvestment' },
+];
 const remaining = computed<RemainingItem[]>(() => {
-  if (!draft.value || !payload.value) return [];
-  const manualReason = payload.value.manual_review_reason;
-  const manualReviewed =
-    payload.value.decision.document_valid === true &&
-    typeof manualReason === 'string' &&
-    !!manualReason.trim();
-  const items = draft.value.source.issues
-    .filter((issue) => !manualReviewed || !MANUAL_ISSUES.includes(issue.issue_code))
-    .map((issue) => {
-      const key = `issues.messages.${issue.issue_code}`;
-      return {
-        id: fieldId(
-          MANUAL_ISSUES.includes(issue.issue_code) ? 'manual_review_reason' : 'decision.reason',
-        ),
-        text: formatMessage(messageIds.includes(key) ? key : 'issues.default', {}, locale.value),
-      };
-    });
+  if (!draft.value?.editable || !payload.value || props.context.services.readOnly) return [];
+  const form = payload.value;
+  const items: RemainingItem[] = [];
   const recipient = draft.value.recipient_issue;
   if (recipient) {
     const key = `errors.invoiceRecipient.${recipient.code}`;
-    items.unshift({
+    items.push({
       id: 'wf-original',
       text: messageIds.includes(key) ? formatMessage(key, {}, locale.value) : recipient.message,
     });
   }
-  if (payload.value.decision.tax_treatment.rate_basis_points == null)
+  if (form.decision.document_valid !== true && !recipient)
+    items.push({
+      id: fieldId('decision.document_valid'),
+      text: t('workflow.remaining.confirmDocument'),
+    });
+  if (!form.facts.counterparty_id && !form.supplier)
+    items.push({
+      id: 'wf-supplier-search',
+      text: t('workflow.remaining.supplier'),
+    });
+  const requiredFields = [...missingFacts, ...taxAmountFields, ...taxDecisions.value];
+  if (form.supplier) requiredFields.push(...requiredSupplierFields);
+  if (changeReasonShown.value) requiredFields.push(changeReasonField);
+  for (const field of requiredFields) {
+    const value = fieldValue(form, field.path);
+    if (value == null || (typeof value === 'string' && !value.trim()))
+      items.push({
+        id: fieldId(field.path),
+        text: t('workflow.remaining.fact', { fact: t(field.label) }),
+      });
+  }
+  if (form.decision.tax_treatment.rate_basis_points == null)
     items.push({
       id: fieldId('decision.tax_treatment.rate_basis_points'),
       text: t('workflow.remaining.ivaRate'),
     });
+  for (const issue of draft.value.source.issues) {
+    if (
+      DOCUMENT_INTAKE_ISSUES.includes(issue.issue_code) ||
+      issue.issue_code === 'transaction_tax_review' ||
+      issue.blocking === false ||
+      issue.blocking === 0
+    )
+      continue;
+    if (issue.issue_code === 'counterparty_tax_profile_review') {
+      const country = form.supplier?.country_code || matchedSupplier.value?.country_code;
+      if (country && !['ZZ', 'EU'].includes(String(country).toUpperCase())) continue;
+    }
+    const key = `issues.messages.${issue.issue_code}`;
+    items.push({
+      id:
+        issue.issue_code === 'counterparty_tax_profile_review'
+          ? form.supplier
+            ? fieldId('supplier.country_code')
+            : 'wf-supplier-search'
+          : 'wf-original',
+      text: messageIds.includes(key)
+        ? formatMessage(key, {}, locale.value)
+        : issue.message || t('issues.default'),
+    });
+  }
   const facts = payload.value.facts;
   const savedFacts = draft.value.payload.facts;
   const existingRate =
@@ -607,15 +650,14 @@ const money = (value: number | null | undefined, currency = 'EUR') =>
     : currency === 'EUR'
       ? eur(Number(value) / 100, locale.value)
       : `${(Number(value) / 100).toFixed(2)} ${currency}`;
-const supplierFields: FieldSpec[] = [
+const requiredSupplierFields: FieldSpec[] = [
   { path: 'supplier.display_name', label: 'workflow.name' },
   { path: 'supplier.country_code', label: 'workflow.countryEsUs' },
+];
+const supplierFields: FieldSpec[] = [
+  ...requiredSupplierFields,
   { path: 'supplier.tax_id', label: 'workflow.taxIdentifier' },
   { path: 'supplier.vat_id', label: 'fields.vatId' },
-];
-const purposeFields: FieldSpec[] = [
-  { path: 'decision.business_purpose', label: 'workflow.businessPurpose' },
-  { path: 'decision.reason', label: 'workflow.decisionReason' },
 ];
 const changeReasonField: FieldSpec = {
   path: 'change_reason',
@@ -887,16 +929,6 @@ const supplierHidden = (party: Counterparty) =>
                   t('workflow.originalIsReadableFactsAndAmountsHaveBeenChecked')
                 }}</span></label
               >
-              <WorkflowField
-                :read-only="context.services.readOnly"
-                v-if="manual"
-                :field="{
-                  path: 'manual_review_reason',
-                  label: 'workflow.manualReviewExplanationAfterExtractionIssue',
-                }"
-                :model-value="payload.manual_review_reason"
-                @update:model-value="update('manual_review_reason', $event)"
-              />
               <WorkflowField
                 :read-only="context.services.readOnly"
                 v-if="changeReasonShown"
@@ -1175,11 +1207,9 @@ const supplierHidden = (party: Counterparty) =>
               }}</small>
               <WorkflowField
                 :read-only="context.services.readOnly"
-                v-for="field in purposeFields"
-                :key="field.path"
-                :field="field"
-                :model-value="fieldValue(payload, field.path)"
-                @update:model-value="update(field.path, $event)"
+                :field="purposeField"
+                :model-value="fieldValue(payload, purposeField.path)"
+                @update:model-value="update(purposeField.path, $event)"
               />
               <template v-if="payload.asset"
                 ><h3>{{ t('workflow.equipmentAndSchedule') }}</h3>

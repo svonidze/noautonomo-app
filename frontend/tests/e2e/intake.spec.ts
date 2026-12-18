@@ -9,6 +9,49 @@ const file = {
   mimeType: 'text/plain',
   buffer: Buffer.from('SYNTHETIC FILE CONTENT'),
 };
+test('intake asks for missing invoice facts without losing the source', async ({ page }) => {
+  const bodies: string[] = [];
+  await page.route('**/api/intake', (route) => {
+    bodies.push(route.request().postData() || '');
+    if (bodies.length === 1)
+      return route.fulfill({
+        status: 400,
+        json: { code: 'invoice_date_required', error: 'Enter the invoice issue date.' },
+      });
+    const response = {
+      system_marker: 'synthetic-marker',
+      period: '2026-Q3',
+      kind: 'expense_invoice',
+    };
+    return route.fulfill({
+      json: bodies.length === 2 ? { ...response, missing_fields: ['gross', 'currency'] } : response,
+    });
+  });
+  await open(page, '/expenses?period=2026-Q3');
+  await page.locator('#vue-intake-file').setInputFiles(file);
+  const date = page.locator('#vue-intake-form [name="issued_on"]');
+  const gross = page.locator('#vue-intake-form [name="gross"]');
+  const currency = page.locator('#vue-intake-form [name="currency"]');
+  const submit = page.locator('#vue-submit-intake');
+  const status = page.locator('#vue-intake-status');
+  await expect(currency).toHaveValue('');
+  await submit.click();
+  await expect(status).toHaveText('Какая дата выставления указана в счете?');
+  await expect(date).toBeFocused();
+  await date.fill('2026-07-18');
+  await submit.click();
+  await expect(status).toHaveText('Какая итоговая сумма и валюта указаны в счете?');
+  await expect(gross).toBeFocused();
+  await gross.fill('71.39');
+  await currency.selectOption('EUR');
+  await submit.click();
+  await expect(submit).toBeDisabled();
+  expect(bodies).toHaveLength(3);
+  expect(bodies.every((body) => body.includes(file.name))).toBe(true);
+  expect(bodies[2]).toContain('2026-07-18');
+  expect(bodies[2]).toContain('71.39');
+});
+
 test('upload retry preserves the file and fields; accepted submission cannot be repeated or resurrect its draft', async ({
   page,
 }) => {

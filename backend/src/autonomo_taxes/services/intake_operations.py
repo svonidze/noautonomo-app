@@ -17,6 +17,10 @@ from ..storage_service import register_local_source_replica
 from ..tax_rules import INCOME_BEFORE_ACTIVITY_START_CODE, INVOICE_ISSUE_DEADLINE_CODE, invoice_issue_deadline_warning
 
 
+class InvoiceIssueDateRequired(ValueError):
+    """The source does not establish an invoice issue date."""
+
+
 @dataclass
 class IntakeRequest:
     db: Path
@@ -102,7 +106,7 @@ def _ingest_document(args: IntakeRequest) -> dict[str, Any]:
             raise ValueError("The supplied issue date differs from the invoice issue date")
     issued_on = args.issued_on or (parsed_date.isoformat() if parsed_date is not None else None)
     if issued_on is None:
-        raise ValueError("--issued-on is required when the document parser cannot identify a date")
+        raise InvoiceIssueDateRequired("--issued-on is required when the document parser cannot identify a date")
     period_key = _quarter_key(date.fromisoformat(issued_on))
     if args.period is not None and args.period != period_key:
         raise ValueError(f"Document belongs to {period_key}, not requested {args.period}")
@@ -264,6 +268,7 @@ def _ingest_document(args: IntakeRequest) -> dict[str, Any]:
         "issued_on": issued_on,
         "suggested_entry": suggestion.as_row() if suggestion is not None else None,
         "invoice_amounts": amounts.as_dict(),
+        "missing_fields": (transaction or {}).get("missing_fields", []),
         "review_requirements": list(requirements),
         "document_id": document["document_id"],
         "document_created": is_new_document,
@@ -449,7 +454,15 @@ def _intake_transaction_draft(
                 blocking=True,
                 source_hash=source_hash,
             )
-        return {"created": False, "reason": "invoice_amounts_incomplete"}
+        return {
+            "created": False,
+            "reason": "invoice_amounts_incomplete",
+            "missing_fields": [
+                field_name
+                for field_name, missing in (("gross", amounts.gross is None), ("currency", not amounts.currency))
+                if missing
+            ],
+        }
 
     assert amounts.gross is not None
     entry_type = "income" if document_kind == "income_invoice" else "expense"

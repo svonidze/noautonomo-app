@@ -324,6 +324,35 @@ def test_local_cli_intake_accepts_once_without_posting(tmp_path, capsys, monkeyp
         )
 
 
+def test_expense_intake_asks_for_missing_source_facts_then_reuses_the_document(
+    tmp_path, capsys, monkeypatch
+):
+    private = tmp_path / "private"
+    monkeypatch.setenv("AUTONOMO_PRIVATE_ROOT", str(private))
+    private.mkdir()
+    database = private / "ledger.sqlite"
+    assert main(["db", "init", "--db", str(database)]) == 0
+    capsys.readouterr()
+    source = private / "invoice.txt"
+    source.write_text("Synthetic supplier invoice with no visible issue date or total.")
+    fixture = {"database": database}
+    command = ["intake", "local", str(source)]
+    facts = {"kind": "expense_invoice", "period": "2026-Q3", "document_number": "SYN-QUESTIONS"}
+
+    code, question = invoke(capsys, fixture, command, payload=facts)
+    assert code != 0 and question["code"] == "invoice_date_required"
+    facts["issued_on"] = "2026-07-18"
+    code, partial = invoke(capsys, fixture, command, payload=facts)
+    assert code == 0 and partial["missing_fields"] == ["gross", "currency"]
+    assert partial["transaction_id"] is None
+
+    facts.update(gross="71.39", currency="EUR")
+    code, completed = invoke(capsys, fixture, command, payload=facts)
+    assert code == 0 and completed["missing_fields"] == []
+    assert completed["document_id"] == partial["document_id"]
+    assert completed["transaction_id"]
+
+
 def test_private_packet_keeps_settlement_reference_and_its_snapshot(
     tmp_path, capsys, monkeypatch
 ):

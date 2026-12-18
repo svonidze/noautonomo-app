@@ -52,5 +52,7 @@
   "expense.treatmentEmpty": "Aún no hay una decisión fiscal. Aparece cuando se revisa el gasto.",
   "expense.unmatched": "Activo sin vincular",
   "expense.unposted": "Sin contabilizar",
-  "expense.wrongType": "Esto no es un gasto"
+  "expense.wrongType": "Esto no es un gasto",
+  "expense.reviewDraft": "Borrador",
+  "expense.reviewAction": "Continuar con el gasto"
 }

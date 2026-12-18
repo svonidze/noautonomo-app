@@ -10,7 +10,7 @@ import pytest
 
 from autonomo_taxes.depreciation import schedule
 from autonomo_taxes.ledger_db import LATEST_SCHEMA_VERSION, open as open_db
-from autonomo_taxes.expense_workflow import get_draft, save_draft, preview, confirm_and_post, recognize_period, ExpenseWorkflowError
+from autonomo_taxes.expense_workflow import get_draft, save_draft, preview, confirm_and_post, recognize_period, ExpenseWorkflowError, DEFAULT_DECISION_REASON
 from autonomo_taxes.tax_row_loader import load_tax_rows
 from autonomo_taxes.tax_engine import calculate_modelo303_rows
 from autonomo_test_support.review_confirm import _invoice_fixture, _approve_decision
@@ -104,6 +104,15 @@ def test_schedule_is_bounded_and_uses_one_share(start):
 def test_whole_leap_year_equals_annual_rate():
     rows=schedule(basis_minor=100000,business_use_ratio=1,annual_rate_basis_points=2500,placed_in_service_on='2024-01-01',method='linear')
     assert sum(row['amount_minor'] for row in rows if row['period_key'].startswith('2024'))==25000
+
+
+def test_equipment_posted_without_a_comment_records_the_default_decision(tmp_path):
+    fixture,draft=setup_draft(tmp_path,method='linear')
+    with open_db(fixture['database']) as db:
+        p=deepcopy(draft['payload']);p['decision']['reason']=None
+        saved=save_draft(db,fixture['transaction_id'],payload=p,expected_version=draft['draft_version'],source_snapshot_hash=draft['current_snapshot_hash'],actor='test')
+        commit(db,fixture,saved,tmp_path)
+        assert db.connection.execute('SELECT advisor_decision FROM assets').fetchone()[0]==DEFAULT_DECISION_REASON
 
 
 @pytest.mark.parametrize('method',['immediate','linear'])
@@ -295,19 +304,23 @@ def test_supplier_identifier_collision_cannot_rewrite_another_country(tmp_path):
         assert dict(db.connection.execute('SELECT * FROM counterparties').fetchone())==party
 
 
-def test_manual_ocr_review_only_closes_document_issues(tmp_path):
+@pytest.mark.parametrize("issue_code", ["document_classification_review", "document_structural_review"])
+def test_invoice_confirmation_resolves_extraction_issue_without_free_text(tmp_path, issue_code):
     fixture,draft=setup_draft(tmp_path)
     with open_db(fixture['database']) as db:
-        issue=db.add_validation_issue(period_key=fixture['period'],issue_code='document_structural_review',severity='warning',message='Manual original review needed',subject_table='documents',subject_id=fixture['document_id'],blocking=True)
+        issue=db.add_validation_issue(period_key=fixture['period'],issue_code=issue_code,severity='warning',message='Extraction needs confirmation',subject_table='documents',subject_id=fixture['document_id'],blocking=True)
         fresh=get_draft(db,fixture['transaction_id']);p=deepcopy(fresh['payload'])
+        p['decision'].update(document_valid=False, reason=None)
         saved=save_draft(db,fixture['transaction_id'],payload=p,expected_version=fresh['draft_version'],source_snapshot_hash=fresh['current_snapshot_hash'],actor='test')
-        with pytest.raises(ExpenseWorkflowError,match='manual review'):
+        with pytest.raises(ValueError,match='document_valid=true'):
             preview(db,fixture['transaction_id'],expected_version=saved['draft_version'])
-        p['manual_review_reason']='Readable source manually checked; extraction missed its text'
+        p['decision']['document_valid']=True
         saved=save_draft(db,fixture['transaction_id'],payload=p,expected_version=saved['draft_version'],source_snapshot_hash=saved['source_snapshot_hash'],actor='test')
         unrelated=db.add_validation_issue(period_key=fixture['period'],issue_code='other_period_problem',severity='warning',message='Unrelated issue must remain open',subject_table='periods',subject_id='synthetic-other-subject',blocking=True)
         commit(db,fixture,saved,tmp_path)
-        assert db.connection.execute('SELECT issue_status FROM validation_issues WHERE validation_issue_id=?',(issue['validation_issue_id'],)).fetchone()[0]=='resolved'
+        resolved=db.connection.execute('SELECT issue_status, resolution_reason FROM validation_issues WHERE validation_issue_id=?',(issue['validation_issue_id'],)).fetchone()
+        assert resolved['issue_status']=='resolved'
+        assert 'confirmed the readable original' in resolved['resolution_reason']
         assert db.connection.execute('SELECT issue_status FROM validation_issues WHERE validation_issue_id=?',(unrelated['validation_issue_id'],)).fetchone()[0]=='open'
 
 

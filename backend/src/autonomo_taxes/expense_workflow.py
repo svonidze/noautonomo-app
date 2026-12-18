@@ -30,9 +30,16 @@ from .tax_rules import (
 FACT_FIELDS = {"document_number", "issued_on", "transaction_date", "booking_date", "currency", "gross_minor", "counterparty_id", "business_activity_id"}
 PAYLOAD_FIELDS = {"facts", "supplier", "decision", "asset", "fx", "manual_review_reason", "change_reason", "deduction"}
 ASSET_FIELDS = {"description", "basis_minor", "business_use_ratio", "annual_rate_basis_points", "placed_in_service_on", "method", "new_equipment", "aeat_asset_type"}
-MANUAL_ISSUES = {"document_structural_review", "document_classification_review"}
+DOCUMENT_INTAKE_ISSUES = {"document_structural_review", "document_classification_review"}
 TAX_ISSUES = {"transaction_tax_review", "counterparty_tax_profile_review"}
 EDITABLE = {"received", "extracted", "needs_review", "approved"}
+DEFAULT_DECISION_REASON = "Expense details and tax treatment confirmed in the expense workflow."
+
+
+def _decision_reason(payload: Mapping[str, Any]) -> Any:
+    """The optional comment, or the default sentence recorded for the asset and the decision."""
+    reason = payload["decision"]["reason"]
+    return DEFAULT_DECISION_REASON if reason is None or (isinstance(reason, str) and not reason.strip()) else reason
 
 
 class ExpenseWorkflowError(ValueError):
@@ -363,7 +370,7 @@ def _asset(db: LedgerDB, packet: Mapping[str, Any], payload: Mapping[str, Any]) 
         document_id=tx["document_id"], acquisition_transaction_id=tx["transaction_id"],
         placed_in_service_on=values["placed_in_service_on"], amortizable_base_minor=values["basis_minor"],
         iva_treatment="reviewed_in_acquisition", business_use_ratio=values["business_use_ratio"],
-        annual_rate_basis_points=values["annual_rate_basis_points"], advisor_decision=payload["decision"]["reason"],
+        annual_rate_basis_points=values["annual_rate_basis_points"], advisor_decision=_decision_reason(payload),
         advisor_decision_on=date.today().isoformat())
     asset = db.update_asset_book_profile(asset["asset_id"], business_activity_id=tx["business_activity_id"],
         aeat_asset_type=values["aeat_asset_type"], description=values["description"], aeat_asset_identifier=asset["asset_code"],
@@ -404,6 +411,7 @@ def _decision(db: LedgerDB, packet: dict[str, Any], payload: Mapping[str, Any], 
               proposal: Mapping[str, Any] | None) -> None:
     decision = deepcopy(payload["decision"])
     decision.update(outcome="approve", asset_decision="asset" if asset else "current_expense", asset_id=asset["asset_id"] if asset else None)
+    decision["reason"] = _decision_reason(payload)
     tax = decision["tax_treatment"]
     require(set(tax) == set(TREATMENT_DECISION_FIELDS), "Invalid tax treatment fields")
     if asset:
@@ -423,8 +431,12 @@ def _decision(db: LedgerDB, packet: dict[str, Any], payload: Mapping[str, Any], 
     resolutions = []
     for issue in packet["state"]["issues"]:
         code = issue["issue_code"]
-        if code in MANUAL_ISSUES:
-            reason = text(payload["manual_review_reason"], "Explain the manual review of the readable original")
+        if code in DOCUMENT_INTAKE_ISSUES:
+            # The same approval still requires explicit document confirmation and
+            # verifies the archived original and recipient before accepting it.
+            reason = payload["manual_review_reason"].strip() or (
+                "The reviewer confirmed the readable original and its invoice details."
+            )
         elif code in TAX_ISSUES:
             reason = text(decision["reason"], "Review reason")
         else:

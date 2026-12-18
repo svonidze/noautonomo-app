@@ -52,5 +52,7 @@
   "expense.treatmentEmpty": "Налогового решения нет. Оно появится после проверки расхода.",
   "expense.unmatched": "Актив не сопоставлен",
   "expense.unposted": "Не проведено",
-  "expense.wrongType": "Это не расход"
+  "expense.wrongType": "Это не расход",
+  "expense.reviewDraft": "Черновик",
+  "expense.reviewAction": "Продолжить оформление"
 }

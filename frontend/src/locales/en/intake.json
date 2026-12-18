@@ -29,5 +29,10 @@
   "intake.sourceAria": "Document source",
   "intake.sourceGoogleDrive": "Google Drive URL",
   "intake.sourceUpload": "Upload file",
-  "intake.title": "New document"
+  "intake.title": "New document",
+  "intake.askIssueDate": "What issue date appears on the invoice?",
+  "intake.askGross": "What is the total shown on the invoice?",
+  "intake.askCurrency": "What currency is the invoice in?",
+  "intake.askGrossAndCurrency": "What total and currency are shown on the invoice?",
+  "intake.detectCurrency": "Detect from document"
 }

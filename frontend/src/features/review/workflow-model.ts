@@ -73,7 +73,7 @@ export interface WorkflowDraft {
       evidence_filename?: string | null;
     };
     period: { period_key: string };
-    issues: { issue_code: string }[];
+    issues: { issue_code: string; message?: string; blocking?: boolean | number }[];
   };
   activities: { business_activity_id: string; description: string }[];
   allowed_values: Record<string, string[]>;

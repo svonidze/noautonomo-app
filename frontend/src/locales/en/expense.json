@@ -52,5 +52,7 @@
   "expense.treatmentEmpty": "No tax decision yet. It appears once the expense is reviewed.",
   "expense.unmatched": "Asset not matched",
   "expense.unposted": "Not posted",
-  "expense.wrongType": "This is not an expense"
+  "expense.wrongType": "This is not an expense",
+  "expense.reviewDraft": "Draft",
+  "expense.reviewAction": "Continue expense entry"
 }

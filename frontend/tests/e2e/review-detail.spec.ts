@@ -8,7 +8,6 @@ import {
   DOCUMENT_ID as DOC,
 } from '../fixtures/review.ts';
 import type { ExpensePayload } from '../../src/features/review/workflow-model.ts';
-import issues from '../../src/locales/ru/issues.json' with { type: 'json' };
 import workflow from '../../src/locales/ru/workflow.json' with { type: 'json' };
 const path = `/review/${ID}?period=2026-Q3`;
 async function detail(page: Page, kind = 'income', posted = () => false) {
@@ -108,6 +107,7 @@ test('a new reviewer sees what remains, the result in view and reaches the confi
   await native(page);
   const draft = nativeFixture();
   draft.source.issues = [{ issue_code: 'document_classification_review' }];
+  draft.payload.decision.document_valid = null;
   let saved: ExpensePayload | undefined;
   await page.route(`**/api/expense-workflows/${ID}`, (route) => route.fulfill({ json: draft }));
   await page.route(`**/api/expense-workflows/${ID}/save`, (route) => {
@@ -142,11 +142,16 @@ test('a new reviewer sees what remains, the result in view and reaches the confi
     const remaining = page.locator('.wf-remaining');
     await expect(remaining.locator('h3')).toHaveText('Что осталось');
     const question = remaining.getByRole('link', {
-      name: issues['issues.messages.document_classification_review'],
+      name: workflow['workflow.remaining.confirmDocument'],
     });
-    await expect(question).toHaveAttribute('href', '#wf-manual_review_reason');
+    await expect(question).toHaveAttribute('href', '#wf-decision-document_valid');
     await question.click();
-    await expect(page.locator('#wf-manual_review_reason')).toBeFocused();
+    const confirmed = page.locator('#wf-decision-document_valid');
+    await expect(confirmed).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(confirmed).toBeChecked();
+    await expect(question).toHaveCount(0);
+    await expect(page.locator('#wf-manual_review_reason')).toHaveCount(0);
     // Intake leaves the IVA rate empty: it is visible beside the invoice IVA and named until typed.
     const rate = page.locator('[data-p="decision.tax_treatment.rate_basis_points"]');
     await expect(rate).toBeVisible();
@@ -192,7 +197,7 @@ test('a new reviewer sees what remains, the result in view and reaches the confi
   expect(visited.at(-1)).toBe('wf-confirm');
   const order = [
     'facts.document_number',
-    'manual_review_reason',
+    'decision.document_valid',
     'decision.tax_treatment.tax_code',
     'decision.tax_treatment.rate_basis_points',
     'decision.business_purpose',

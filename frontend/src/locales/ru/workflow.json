@@ -114,5 +114,8 @@
   "workflow.tools": "Инструменты",
   "workflow.useCurrentFacts": "Начать с текущих данных",
   "workflow.useSettlementRate": "Использовать фактический курс",
-  "workflow.withholdingEur": "Удержание, EUR"
+  "workflow.withholdingEur": "Удержание, EUR",
+  "workflow.optionalDecisionReason": "Комментарий к решению (необязательно)",
+  "workflow.remaining.confirmDocument": "Подтвердите, что реквизиты и суммы совпадают с оригиналом",
+  "workflow.remaining.supplier": "Кто выставил счет?"
 }
