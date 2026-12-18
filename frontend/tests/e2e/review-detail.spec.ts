@@ -77,9 +77,13 @@ test('native save/preview/confirm preserves units and independent IVA choice, th
   await page.locator('[data-p="asset.method"]').selectOption('linear');
   await page.locator('[data-p="asset.annual_rate_basis_points"]').fill('25.50');
   await page.locator('[data-p="decision.tax_treatment.vat_investment_good"]').selectOption('false');
+  const reverseCharge = page.locator('.reverse-charge-help');
+  await expect(reverseCharge).toHaveCount(0);
   await page
     .locator('[data-p="decision.tax_treatment.tax_code"]')
     .selectOption('eu_service_expense');
+  await reverseCharge.locator('summary').click();
+  await expect(reverseCharge.locator('p')).toContainText('Modelo 303');
   await page.locator('#wf-form button[type="submit"]').click();
   await expect(page.locator('#wf-confirm')).toBeVisible();
   expect(saved?.asset?.annual_rate_basis_points).toBe(2550);

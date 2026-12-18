@@ -23,6 +23,7 @@ import { followSpaLink, documentHref, viewHref } from '../../vue/services.ts';
 import { fxNoteText } from './guided-helpers.ts';
 import type { Counterparty } from '../contacts/model.ts';
 import WorkflowField from './WorkflowField.vue';
+import ReverseChargeHelp from './ReverseChargeHelp.vue';
 import DocumentPreview from '../../components/DocumentPreview.vue';
 import RemainingList, { type RemainingItem } from './RemainingList.vue';
 import {
@@ -36,6 +37,7 @@ import {
   technicalFields,
   fieldId,
   fieldValue,
+  isReverseChargeExpense,
   setField,
   type ExpensePayload,
   type WorkflowContext,
@@ -280,12 +282,7 @@ function update(path: string, value: Scalar) {
     )
       ? '09'
       : '01';
-    tax.value.aeat_reverse_charge = [
-      'eu_service_expense',
-      'eu_goods_expense',
-      'non_eu_service_expense',
-      'domestic_reverse_charge_expense',
-    ].includes(String(value));
+    tax.value.aeat_reverse_charge = isReverseChargeExpense(String(value));
   }
   if (path === 'facts.counterparty_id') payload.value.supplier = null;
   if (path === 'asset.method' && payload.value.asset)
@@ -981,6 +978,7 @@ const supplierHidden = (party: Counterparty) =>
                   </option>
                 </select></label
               >
+              <ReverseChargeHelp v-if="isReverseChargeExpense(String(tax.tax_code))" />
               <div class="wf-grid wf-grid-facts">
                 <WorkflowField
                   :read-only="context.services.readOnly"
