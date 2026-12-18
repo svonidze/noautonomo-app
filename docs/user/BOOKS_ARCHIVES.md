@@ -149,6 +149,18 @@ charges at the remaining balance. It preserves historical entries and does not
 post anything. Existing later schedule entries require reconciliation; they are
 never silently replaced. Recognition uses the existing reviewed posting command.
 
+For a September close with a reviewed linear source-book asset, supply
+`annual_control_minor` (the full calendar-year charge in cents) and
+`acquisition_sha256` (the verified acquisition workbook digest) together
+in the continuation payload. This explicitly reconciles one unposted,
+importer-derived Q4 estimate in an open quarter. The reviewed plan retains
+the old estimate and its provenance. It checks the prior annual balances and
+posted G03 charges through September, then schedules the outstanding annual
+amount for December 31. Subsequent years use daily linear depreciation up to
+the remaining basis. Posting rechecks the historical evidence and file digest.
+A continuation does not approve or post a charge. Reimport of overlapping
+projections is blocked.
+
 `assets dispose --db PATH --payload disposal.json` accepts `asset_id`, `disposed_on`,
 `last_depreciable_on`, `reason` and `evidence_ref`. Both dates are explicit: the
 command does not guess the last deductible day. It retains disposal evidence and

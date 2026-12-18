@@ -12,7 +12,7 @@ from typing import Any, Callable, Mapping
 from uuid import UUID, uuid4
 
 from . import expense_rules
-from .depreciation import CALCULATION_VERSION, minor, schedule
+from .depreciation import CALCULATION_VERSION, IMPORTED_METHOD, RECONCILED_VERSION, continuation_schedule, minor, schedule
 from .ledger_db import LedgerDB
 from .review_packet import (
     TREATMENT_DECISION_FIELDS, DECISION_FIELDS, prepare_review_packet, confirm_review_packet,
@@ -549,21 +549,21 @@ def _recognize(db: LedgerDB, entry_id: str, archive_root: Path, actor: str) -> d
     require(not disposal or entry["recognition_on"] and entry["recognition_on"] <= disposal["last_depreciable_on"],
             "Depreciation after disposal is blocked; review the final disposal-period settlement", status=409)
     parameters = json.loads(plan["parameters_json"])
-    require(plan["calculation_version"] == CALCULATION_VERSION and plan["source_hash"] == digest(parameters),
+    reconciled = "reconciliation" in parameters
+    version = RECONCILED_VERSION if reconciled else CALCULATION_VERSION
+    require(plan["calculation_version"] == version and plan["source_hash"] == digest(parameters),
             "The reviewed schedule version or parameters changed", status=409)
-    expected_rows = schedule(**{key: parameters[key] for key in (
-        "basis_minor", "business_use_ratio", "annual_rate_basis_points", "placed_in_service_on", "method")},
-        opening_accumulated_minor=parameters.get("opening_accumulated_minor", 0),
-        recognition_starts_on=parameters.get("recognition_starts_on"))
+    expected_rows = continuation_schedule(parameters)
     expected_row = {key: entry[key] for key in ("period_key", "recognition_on", "amount_minor")}
     require(expected_row in expected_rows and entry["source_hash"] == digest({
-        "parameters": parameters, "row": expected_row, "version": CALCULATION_VERSION}),
+        "parameters": parameters, "row": expected_row, "version": version}),
         "The schedule row no longer matches its reviewed calculation", status=409)
     asset = _one(db, "SELECT * FROM assets WHERE asset_id=?", (entry["asset_id"],))
-    require(all(asset[key] == parameters[parameter] for key, parameter in (
+    require(asset["depreciation_method"] == (IMPORTED_METHOD if reconciled else parameters["method"])
+            and all(asset[key] == parameters[parameter] for key, parameter in (
         ("amortizable_base_minor", "basis_minor"), ("business_use_ratio", "business_use_ratio"),
         ("annual_rate_basis_points", "annual_rate_basis_points"), ("placed_in_service_on", "placed_in_service_on"),
-        ("depreciation_method", "method"), ("aeat_asset_type", "aeat_asset_type"))),
+        ("aeat_asset_type", "aeat_asset_type"))),
         "The asset changed after its schedule was reviewed", status=409)
     require(entry["period_status"] == "open", "Depreciation period is closed", status=409)
     require(entry["recognition_on"] and entry["recognition_on"] <= date.today().isoformat(), "Depreciation date has not arrived", status=409)
@@ -573,8 +573,16 @@ def _recognize(db: LedgerDB, entry_id: str, archive_root: Path, actor: str) -> d
         row["transaction_id"] for row in db.list_authoritative_history_transactions()})
     require(acquisition["lifecycle_status"] in {"posted", "included_in_snapshot"} or authoritative,
             "Acquisition must be posted or accepted historical evidence")
-    acquisition_packet = _build_packet(db, "transaction:" + acquisition["transaction_id"])
-    _verify_archived_document(db, acquisition_packet["state"])
+    if reconciled:
+        from .asset_lifecycle import reconciliation_evidence
+        try:
+            proof = reconciliation_evidence(db, asset, parameters["opening"])
+        except (ValueError, OSError) as exc:
+            raise ExpenseWorkflowError(str(exc), status=409) from exc
+        require(proof == parameters["reconciliation"]["evidence"], "Historical evidence changed", status=409)
+    else:
+        acquisition_packet = _build_packet(db, "transaction:" + acquisition["transaction_id"])
+        _verify_archived_document(db, acquisition_packet["state"])
     basis = _one(db, "SELECT amortizable_base_minor,business_use_ratio FROM assets WHERE asset_id=?", (entry["asset_id"],))
     used = db.connection.execute("""SELECT COALESCE(SUM(ae.amount_minor),0) FROM amortization_entries ae
         JOIN transactions t ON t.transaction_id=ae.recognition_transaction_id

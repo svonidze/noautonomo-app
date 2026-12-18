@@ -128,7 +128,7 @@ const money = (value: number) =>
                 t(
                   row.recognition_transaction_id
                     ? 'workflow.posted'
-                    : data.native
+                    : data.native && row.recognition_on
                       ? 'workflow.planned'
                       : 'workflow.historicalRecord',
                 )
