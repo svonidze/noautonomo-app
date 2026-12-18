@@ -646,3 +646,11 @@ installed Python package. Before the first such release on an existing host,
 follow [Frontend build and installed-helper update](FRONTEND_BUILD.md). Update
 only the active deployment caller and its shared helpers; do not run the general
 installer or change timers for this update. Legacy rollback remains build-free.
+
+## Optional Google Tasks worker
+
+Follow [private Google Tasks delivery](GOOGLE_TASKS.md) to install, review and
+activate the scoped worker. Before deploying, backing up for migration or
+restoring an enabled instance, record its timer state, stop the timer and
+wait for any running worker to finish. Resume only after compatible code,
+schema and task identities are verified. Never activate it on a rehearsal copy.

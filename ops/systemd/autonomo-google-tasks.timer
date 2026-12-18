@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the Google Tasks list every quarter hour
+
+[Timer]
+OnCalendar=*-*-* *:00,15,30,45:00
+Persistent=true
+Unit=autonomo-google-tasks.service
+
+[Install]
+WantedBy=timers.target

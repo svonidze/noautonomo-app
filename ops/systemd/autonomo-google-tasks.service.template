@@ -1,0 +1,16 @@
+[Unit]
+Description=Reconcile the private ledger with its Google Tasks list
+After=network-online.target
+Wants=network-online.target
+OnFailure=autonomo-alert.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=@RUNTIME_ENV@
+ExecStart=@RELEASE_ROOT@/current/.venv/bin/autonomo-tax google-tasks sync --scheduled
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=@PRIVATE_ROOT@
+TimeoutStartSec=14min
