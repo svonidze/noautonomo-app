@@ -711,6 +711,8 @@ class LocalAccountingHandler(BaseHTTPRequestHandler):
                 ))
             elif parsed.path == "/api/annual-adjustments":
                 self._send_json(self.server.app.annual_adjustments(_single_query(query, "year")))
+            elif parsed.path == "/api/google-tasks/status":
+                self._send_json(self.server.app.google_tasks("status"))
             elif parsed.path == "/api/settings":
                 self._send_json(self.server.app.settings())
             elif parsed.path == "/api/google-picker/config":
@@ -883,6 +885,14 @@ class LocalAccountingHandler(BaseHTTPRequestHandler):
                 self._require_same_origin()
                 self._require_json_content_type()
                 self._send_json(self.server.app.depreciation_post(match.group(1), self._read_json(), principal or "local-session"))
+            elif parsed.path in {"/api/google-tasks/preview", "/api/google-tasks/sync", "/api/google-tasks/resolve"}:
+                self._require_same_origin()
+                self._require_json_content_type()
+                payload = self._read_json(max_bytes=MAX_SETTINGS_BYTES)
+                operation = parsed.path.rsplit("/", 1)[1]
+                if not isinstance(payload, dict) or (operation != "resolve" and payload):
+                    raise LocalWebApiError(400, "invalid_input", "Invalid task request")
+                self._send_json(self.server.app.google_tasks(operation, payload))
             elif parsed.path in {"/api/settings/profile", "/api/settings/backups"}:
                 self._require_same_origin()
                 self._require_json_content_type()
