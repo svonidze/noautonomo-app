@@ -5,18 +5,28 @@ available even when the database has no tax periods.
 
 ## Interface preferences
 
-The private app starts in light mode. To switch, turn on **Dark theme** under
-**Settings → Interface** or at the bottom of the left sidebar. On a phone,
-open the navigation menu to find the same switch. Both controls update immediately.
-The browser remembers your choice when you reopen the app. If browser storage
-is blocked, the choice lasts until you reload the page.
+The private app starts in light mode. At the bottom of the sidebar, select
+the sun for **Light theme** or the crescent for **Dark theme**. The selected
+button is highlighted. Choose **RU**, **EN** or **ES** in the row above to
+change the language. Both preferences are also available under
+**Settings → Interface**.
+
+On a computer, use the button next to the app name to collapse the sidebar.
+Hover over a section icon or focus it with the keyboard to see its name.
+Select the current language code to open the language list. Use the button at
+the top of the sidebar to expand it again.
+
+On a phone, open **Menu** to find the language and theme buttons below the
+navigation links. The browser remembers the language, theme and desktop
+sidebar width. If browser storage is blocked, your choices last until you
+reload the page.
 
 ## Taxpayer profile
 
 The form edits the full name, tax identifier and country of residence. Values
 are normalized consistently with the existing profile CLI. If several profiles
 already exist, select the profile to edit; this does not switch the accounting
-application to a different taxpayer. The top bar continues to show the first
+application to a different taxpayer. The expanded sidebar shows the first
 created profile. The UI creates a profile only when no profile exists.
 
 Each creation or change is recorded transactionally in `taxpayer_profile_changes`
@@ -32,8 +42,7 @@ Nothing is submitted to AEAT.
 
 Registered activities, AEAT/IAE codes and IRPF/IVA regimes are shown read-only.
 Changing these facts still requires the source-backed activity workflow.
-Language selection uses the existing browser preference; taxpayer data and
-settings drafts are not persisted in browser storage.
+The app keeps taxpayer data and settings drafts out of browser storage.
 
 ## Backup preferences and observed status
 
