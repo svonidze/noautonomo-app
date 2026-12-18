@@ -1,4 +1,6 @@
 {
+  "nav.collapse": "Свернуть боковую панель",
+  "nav.expand": "Развернуть боковую панель",
   "nav.aria": "Основная навигация",
   "nav.assets": "Активы",
   "nav.aeatDocuments": "Документы AEAT",

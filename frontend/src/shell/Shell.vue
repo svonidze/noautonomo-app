@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import LocaleButtons from '../vue/LocaleButtons.vue';
+import InterfaceIcon from '../vue/InterfaceIcon.vue';
 import ThemeSwitch from '../vue/ThemeSwitch.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useShell } from './controller.ts';
 import { routeUrl, views } from './routes.ts';
 import { useLocale } from '../vue/locale.ts';
@@ -45,19 +47,6 @@ const navigationViews = computed(() =>
         .map((v) => (v === 'government-cases' ? 'aeat-documents' : v))
     : views,
 );
-const icons = {
-  dashboard: '▦',
-  calendar: '▧',
-  income: '↗',
-  expenses: '↙',
-  review: '✓',
-  assets: '◇',
-  taxes: '%',
-  contacts: '◎',
-  'government-cases': '▤',
-  'aeat-documents': '▤',
-  settings: '⚙',
-};
 const shellMessageKey = (prefix: 'nav' | 'titles', value: string) =>
   `${prefix}.${value === 'aeat-documents' ? 'aeatDocuments' : value === 'government-cases' ? 'governmentCases' : value}`;
 const detail = computed(() => Boolean(route.value?.id));
@@ -96,6 +85,37 @@ const lead = computed(() =>
             locale.value,
           ),
 );
+const sidebarKey = 'autonomo.ui.sidebarCollapsed';
+function initialCollapse() {
+  try {
+    return !runtime.readOnly && localStorage.getItem(sidebarKey) === 'true';
+  } catch {
+    return false;
+  }
+}
+const collapsed = ref(initialCollapse());
+const collapseLabel = computed(() => (collapsed.value ? t('nav.expand') : t('nav.collapse')));
+function toggleSidebar() {
+  collapsed.value = !collapsed.value;
+  try {
+    localStorage.setItem(sidebarKey, String(collapsed.value));
+  } catch {
+    // The current page still works without browser storage.
+  }
+}
+// Fixed tooltips escape the scrolling list, so they need its scroll offset.
+function syncNavScroll(event: Event) {
+  const nav = event.currentTarget as HTMLElement;
+  nav.style.setProperty('--nav-offset', `${-nav.scrollTop}px`);
+}
+async function selectLocale(event: Event) {
+  const select = event.target as HTMLSelectElement;
+  changeLocale(select.value);
+  // Settings may reject the change while a draft is open.
+  await nextTick();
+  select.value = locale.value;
+}
+
 // Narrow screens fold the navigation behind «Меню». Closing it from inside the bar returns focus to
 // the toggle, so the keyboard never lands on a hidden link.
 const menuOpen = ref(false),
@@ -119,8 +139,25 @@ const refreshLabel = computed(() =>
 );
 </script>
 <template>
-  <aside ref="sidebar" class="sidebar" :class="{ 'menu-open': menuOpen }" @keydown.esc="closeMenu">
+  <aside
+    ref="sidebar"
+    class="sidebar"
+    :class="{ 'menu-open': menuOpen, collapsed }"
+    @keydown.esc="closeMenu"
+  >
     <div class="brand">
+      <button
+        v-if="!runtime.readOnly"
+        type="button"
+        class="sidebar-toggle"
+        :aria-label="collapseLabel"
+        :title="collapseLabel"
+        :aria-expanded="!collapsed"
+        aria-controls="primary-nav"
+        @click="toggleSidebar"
+      >
+        <InterfaceIcon :name="collapsed ? 'expand' : 'collapse'" />
+      </button>
       <span class="brand-mark" aria-hidden="true">A</span
       ><span
         ><strong>Autónomo</strong><small id="profile-name">{{ profileName }}</small></span
@@ -139,7 +176,12 @@ const refreshLabel = computed(() =>
     >
       <span aria-hidden="true">☰</span> {{ t('nav.menu') }}
     </button>
-    <nav id="primary-nav" class="primary-nav" :aria-label="t('nav.aria')">
+    <nav
+      id="primary-nav"
+      class="primary-nav"
+      @scroll.passive="syncNavScroll"
+      :aria-label="t('nav.aria')"
+    >
       <a
         v-for="item in navigationViews"
         :key="item"
@@ -153,13 +195,33 @@ const refreshLabel = computed(() =>
           closeMenu();
           followSpaLink($event, navigate);
         "
-        ><span aria-hidden="true">{{ icons[item] }}</span
-        ><span :data-i18n="shellMessageKey('nav', item)">{{
-          formatMessage(shellMessageKey('nav', item))
-        }}</span></a
+        ><InterfaceIcon :name="item" /><span
+          class="nav-label"
+          :data-i18n="shellMessageKey('nav', item)"
+          >{{ formatMessage(shellMessageKey('nav', item)) }}</span
+        ></a
       >
     </nav>
-    <ThemeSwitch v-if="!runtime.readOnly" class="sidebar-theme" />
+    <div v-if="!runtime.readOnly" class="sidebar-preferences">
+      <LocaleButtons :locales="runtime.locales" @change="changeLocale" />
+      <select
+        v-if="collapsed"
+        class="compact-locale"
+        :aria-label="t('locale.aria')"
+        :value="locale"
+        @change="selectLocale"
+      >
+        <option
+          v-for="item in runtime.locales"
+          :key="item.code"
+          :value="item.code"
+          :aria-label="item.name"
+        >
+          {{ item.code.toUpperCase() }}
+        </option>
+      </select>
+      <ThemeSwitch />
+    </div>
   </aside>
   <main class="workspace">
     <aside v-if="runtime.readOnly" class="public-demo-banner" aria-label="Demo">
@@ -174,19 +236,7 @@ const refreshLabel = computed(() =>
         <p id="page-lead">{{ lead }}</p>
       </div>
       <div class="topbar-actions">
-        <div class="locale-control" role="group" :aria-label="t('locale.aria')">
-          <button
-            v-for="item in runtime.locales"
-            :key="item.code"
-            type="button"
-            :data-locale="item.code"
-            :class="{ active: locale === item.code }"
-            :aria-pressed="locale === item.code"
-            @click="changeLocale(item.code)"
-          >
-            {{ item.code.toUpperCase() }}
-          </button>
-        </div>
+        <LocaleButtons v-if="runtime.readOnly" :locales="runtime.locales" @change="changeLocale" />
         <label
           class="period-control"
           :hidden="

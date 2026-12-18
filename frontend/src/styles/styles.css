@@ -53,15 +53,6 @@ html[data-theme="dark"] {
   --info-soft: #263c50;
 }
 
-.theme-switch { display: inline-flex; gap: .6rem; align-items: center; cursor: pointer; min-height: 44px; }
-.theme-switch input[type="checkbox"] { width: 1.2rem; height: 1.2rem; min-height: 0; }
-.sidebar-theme { margin: auto 12px 8px; padding: 0 10px; }
-.sidebar:has(.sidebar-theme) { overflow-y: auto; }
-@media (max-width: 760px) {
-  .sidebar-theme { display: none; }
-  .menu-open .sidebar-theme { display: inline-flex; grid-column: 1 / -1; margin: 0; }
-}
-
 /* Contextual status controls use the existing palette and remain readable
    without relying on color or a hover-only interaction. */
 /* A status cell is a badge and at most one line: the reason, then its link inline. */
@@ -126,6 +117,7 @@ button {
   position: fixed;
   inset: 0 auto 0 0;
   width: 220px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   color: #fff;
@@ -135,15 +127,17 @@ button {
 }
 
 .brand {
-  height: 76px;
+  min-height: 76px;
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 20px;
+  gap: 9px;
+  padding: 8px 10px 8px 16px;
   border-bottom: 1px solid #34413e;
 }
 
 .brand-mark {
+  flex: none;
   width: 34px;
   height: 34px;
   display: grid;
@@ -174,7 +168,9 @@ button {
 .primary-nav {
   display: grid;
   gap: 3px;
-  padding: 18px 10px;
+  padding: 16px 10px;
+  overflow-y: auto;
+  min-height: 84px;
 }
 
 .nav-item {
@@ -182,7 +178,7 @@ button {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 12px;
+  padding: 0 6px 0 12px;
   color: #d6dfdc;
   background: transparent;
   border: 0;
@@ -191,13 +187,12 @@ button {
   text-decoration: none;
 }
 
-.nav-item > span[aria-hidden="true"] {
-  width: 18px;
+.nav-item > svg {
+  flex: none;
   color: var(--sidebar-muted);
-  font-size: 1.08rem;
-  text-align: center;
 }
 
+.sidebar-toggle:hover,
 .nav-item:hover {
   background: #2a3532;
 }
@@ -207,8 +202,74 @@ button {
   background: #30433e;
 }
 
-.nav-item.active > span[aria-hidden="true"] {
+.nav-item.active > svg {
   color: #6dd2b8;
+}
+
+.sidebar-toggle {
+  order: 1;
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: #d6dfdc;
+}
+
+.sidebar-preferences {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  margin-top: auto;
+  border-top: 1px solid #34413e;
+}
+
+.compact-locale {
+  display: none;
+}
+
+@media (width > 760px) {
+  .sidebar.collapsed { width: 80px; }
+  .sidebar.collapsed + .workspace { margin-left: 80px; }
+  .collapsed .brand { justify-content: center; padding: 0; }
+  .collapsed .brand > span, .collapsed .sidebar-preferences .locale-control { display: none; }
+  .collapsed .sidebar-toggle { margin: 0; }
+  .collapsed .primary-nav { padding-inline: 12px; }
+  .collapsed .nav-item { justify-content: center; padding: 0; }
+  /* Fixed labels can extend beyond the scrollable navigation. */
+  .collapsed .nav-label {
+    position: fixed;
+    left: 86px;
+    transform: translateY(var(--nav-offset, 0px));
+    border: 1px solid #53645e;
+    z-index: 1;
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    background: var(--sidebar);
+    color: #fff;
+    box-shadow: var(--shadow);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .collapsed .nav-item:is(:hover, :focus-visible) .nav-label { opacity: 1; }
+  .collapsed .sidebar-preferences { padding-inline: 5px; }
+  .collapsed .compact-locale {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    border: 1px solid var(--sidebar-muted);
+    border-radius: var(--radius);
+    padding-inline: 8px;
+    color-scheme: dark;
+    background: var(--sidebar);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+  }
 }
 
 /* The section name and «Меню» appear only in the narrow bar (max-width: 760px). */
@@ -325,6 +386,51 @@ button {
   color: var(--text);
   background: var(--surface-muted);
   box-shadow: inset 0 0 0 1px light-dark(#cbd4d0, var(--line));
+}
+
+.theme-switch,
+.sidebar-preferences .locale-control {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.theme-switch button,
+.sidebar-preferences .locale-control button {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.theme-switch button:hover { background: var(--surface); }
+.theme-switch button[aria-pressed="true"] {
+  color: var(--accent-dark);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.sidebar-preferences :is(.theme-switch, .locale-control) {
+  border-color: #53645e;
+  background: #19211f;
+}
+
+.sidebar-preferences :is(.theme-switch, .locale-control) button { color: #c5d3ce; }
+.sidebar-preferences :is(.theme-switch, .locale-control) button:hover { background: #30433e; }
+.sidebar-preferences :is(.theme-switch, .locale-control) button[aria-pressed="true"] {
+  background: #a4ead6;
+  color: #13382f;
+  box-shadow: none;
 }
 
 .period-control {
@@ -1783,7 +1889,9 @@ td .text-button:not(.inline-button),
 }
 
 /* --focus-ring is 2.32:1 on the sidebar; this green is 8.21:1 there. */
-.sidebar-theme input:focus-visible,
+.sidebar-toggle:focus-visible,
+.sidebar-preferences :focus-visible,
+.sidebar-preferences select:focus,
 .nav-item:focus-visible,
 .nav-toggle:focus-visible {
   outline-color: #6dd2b8;
@@ -2233,6 +2341,14 @@ textarea {
 @media (max-width: 760px) {
   /* One bar: the brand mark, the current section and «Меню»; the brand name, the owner and the
      links open below it. */
+  .sidebar-toggle, .sidebar-preferences { display: none; }
+  .menu-open .sidebar-preferences {
+    display: grid;
+    grid-column: 1 / -1;
+    padding: 12px 0;
+    grid-template-columns: 3fr 2fr;
+  }
+  .sidebar-preferences button, .sidebar-preferences .locale-control button { min-height: 44px; }
   .sidebar {
     position: static;
     width: 100%;
@@ -2288,6 +2404,7 @@ textarea {
     grid-area: 3 / 1 / 4 / -1;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     overflow: visible;
+    min-height: 0;
     padding: 7px 0;
     border-top: 1px solid #34413e;
   }
@@ -3049,7 +3166,7 @@ textarea {
 .settings-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .settings-panel label { display: grid; gap: 7px; margin: 16px 0 8px; font-weight: 600; }
 .settings-panel input, .settings-panel select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--control-border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); color: var(--text); }
-.settings-panel .theme-switch { display: flex; }
+.settings-panel .theme-switch { max-width: 180px; }
 .settings-panel input[readonly] { background: var(--surface-muted); }
 .settings-hint { color: var(--muted); font-size: .9rem; line-height: 1.55; }
 .settings-warning { padding: 12px 14px; border-left: 3px solid var(--warning); background: var(--warning-soft); font-size: .9rem; line-height: 1.55; }

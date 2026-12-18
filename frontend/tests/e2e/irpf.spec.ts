@@ -116,6 +116,7 @@ test('income and taxes show both quarters for the same invoice and a separate FX
     ['es', 'Cómo se calcula el impuesto'],
     ['en', 'How the tax is calculated'],
   ]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('[data-locale="' + language + '"]').click();
     await expect(panel.locator('h3')).toHaveText(label);
     for (const width of [1440, 375]) {

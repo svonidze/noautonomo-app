@@ -17,8 +17,9 @@ export function initializeTheme() {
   }
 }
 
-export function toggleTheme() {
-  apply(!dark.value);
+export function setDarkTheme(enabled: boolean) {
+  if (enabled === dark.value) return;
+  apply(enabled);
   try {
     localStorage.setItem(key, dark.value ? 'dark' : 'light');
   } catch {

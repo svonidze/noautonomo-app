@@ -1,4 +1,6 @@
 {
+  "nav.collapse": "Collapse sidebar",
+  "nav.expand": "Expand sidebar",
   "nav.aria": "Primary navigation",
   "nav.assets": "Assets",
   "nav.aeatDocuments": "AEAT documents",

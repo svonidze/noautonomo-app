@@ -210,26 +210,44 @@ test('both theme switches share a persistent preference, including the phone men
 }) => {
   await fixture(page);
   await page.goto('/settings');
-  const sidebar = page.locator('.sidebar').getByRole('switch');
-  const settings = page.locator('#app').getByRole('switch');
-  await expect(settings).not.toBeChecked();
-  await sidebar.focus();
-  await sidebar.press('Space');
-  await expect(settings).toBeChecked();
+  const sidebar = page.locator('.sidebar .theme-switch');
+  const dark = sidebar.getByRole('button', { name: 'Темная тема' });
+  const settings = page.locator('#app .theme-switch');
+  await expect(settings.getByRole('button', { name: 'Светлая тема' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dark.press('Space');
+  await dark.press('Enter');
+  await expect(settings.getByRole('button', { name: 'Темная тема' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.reload();
-  await expect(sidebar).toBeChecked();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(sidebar).toBeHidden();
   await page.locator('.nav-toggle').click();
   await expect(sidebar).toBeVisible();
-  await settings.uncheck();
-  await expect(sidebar).not.toBeChecked();
+  await settings.getByRole('button', { name: 'Светлая тема' }).click();
+  await expect(dark).toHaveAttribute('aria-pressed', 'false');
   await page.reload();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
 
-test('the theme can change when browser storage is blocked', async ({ page }) => {
+test('the compact language selector reflects a canceled settings change', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/settings');
+  await page.locator('[name="full_name"]').fill('Draft');
+  await page.locator('.sidebar-toggle').click();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.locator('.compact-locale').selectOption('es');
+  await expect(page.locator('.compact-locale')).toHaveValue('ru');
+  await expect(page.locator('[name="full_name"]')).toHaveValue('Draft');
+});
+
+test('the sidebar and theme work when browser storage is blocked', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -238,9 +256,13 @@ test('the theme can change when browser storage is blocked', async ({ page }) =>
     });
   });
   await page.goto('/dashboard');
-  const sidebar = page.locator('.sidebar').getByRole('switch');
-  await sidebar.check();
+  const toggle = page.locator('.sidebar-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const dark = page.getByRole('button', { name: 'Темная тема' });
+  await dark.click();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.reload();
-  await expect(sidebar).not.toBeChecked();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(dark).toHaveAttribute('aria-pressed', 'false');
 });

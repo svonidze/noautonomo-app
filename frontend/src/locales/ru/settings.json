@@ -1,4 +1,6 @@
 {
+  "settings.form.theme": "Тема",
+  "settings.form.lightTheme": "Светлая тема",
   "settings.form.darkTheme": "Темная тема",
   "settings.form.activities": "Налоговые виды деятельности",
   "settings.form.activitiesNote": "Регистрационные данные для учётных книг. Изменение кодов и режимов требует подтверждающих документов и отдельной процедуры; здесь они доступны для просмотра.",
