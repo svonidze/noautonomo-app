@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID, uuid5
 
+from .depreciation import IMPORTED_METHOD
 from .filing_evidence import extract_filing_evidence
 from .ledger_db import LedgerDB
 from .money import parse_amount
@@ -993,7 +994,7 @@ def _import_annual_asset_row(db: LedgerDB, *, row: dict[str, str], import_batch_
         asset_code=asset_code,
         cost_minor=stored_cost_minor,
         currency="EUR",
-        depreciation_method="xolo_annual_evidence_active_day_schedule",
+        depreciation_method=IMPORTED_METHOD,
         source_hash=asset_source_hash,
         document_id=document["document_id"],
         acquisition_transaction_id=acquisition_transaction_id,
@@ -1046,7 +1047,7 @@ def _asset_import_matches(
     return (
         int(asset["cost_minor"]) == cost_minor
         and asset["currency"] == "EUR"
-        and asset["depreciation_method"] == "xolo_annual_evidence_active_day_schedule"
+        and asset["depreciation_method"] == IMPORTED_METHOD
         and asset["acquisition_transaction_id"] == acquisition_transaction_id
         and asset["placed_in_service_on"] == placed_in_service_on
         and asset["source_hash"] == source_hash
@@ -1064,6 +1065,10 @@ def _ensure_derived_quarter_schedule(
     row: dict[str, str],
     year: int,
 ) -> int:
+    plan = db.connection.execute("SELECT parameters_json FROM asset_depreciation_plans WHERE asset_id=?",
+                                 (asset_id,)).fetchone()
+    if plan and json.loads(plan["parameters_json"]).get("recognition_starts_on", "0001") <= f"{year}-12-31":
+        raise ValueError("Reimport would overwrite a reviewed depreciation plan")
     annual_amount_minor = _minor_from_text(row.get("amortization_amount_eur", "0"))
     placed_on = date.fromisoformat(_normalize_date(row.get("date", "")))
     allocations = _allocate_annual_amount_by_active_days(

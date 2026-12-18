@@ -7,6 +7,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
 CALCULATION_VERSION = "calendar_daily_v1"
+RECONCILED_VERSION = "annual_control_q4_v1"
+IMPORTED_METHOD = "xolo_annual_evidence_active_day_schedule"
 METHODS = {"immediate", "linear"}
 
 
@@ -62,6 +64,27 @@ def schedule(*, basis_minor: int, business_use_ratio: float, annual_rate_basis_p
         rounded = target
         cursor = end + timedelta(days=1)
     return rows
+
+
+def continuation_schedule(parameters: dict[str, Any]) -> list[dict[str, Any]]:
+    """Use only the unrecognized part of a reviewed annual control in Q4."""
+    inputs = {key: parameters[key] for key in (
+        "basis_minor", "business_use_ratio", "annual_rate_basis_points", "placed_in_service_on", "method")}
+    start = parameters.get("recognition_starts_on")
+    accumulated = parameters.get("opening_accumulated_minor", 0)
+    first = []
+    if "reconciliation" in parameters:
+        opening = parameters["opening"]
+        day = date.fromisoformat(opening["as_of"])
+        amount = opening["annual_control_minor"] - opening["current_year_minor"]
+        if (start != f"{day.year}-10-01" or start != (day + timedelta(days=1)).isoformat()
+                or amount <= 0 or accumulated != opening["prior_year_minor"] + opening["current_year_minor"]):
+            raise ValueError("Invalid reviewed final quarter balance")
+        first.append({"period_key": f"{day.year}-Q4", "recognition_on": f"{day.year}-12-31",
+                      "amount_minor": amount})
+        accumulated += amount
+        start = f"{day.year + 1}-01-01"
+    return first + schedule(**inputs, opening_accumulated_minor=accumulated, recognition_starts_on=start)
 
 
 def native_year_summary(connection, asset_id: str, year: int, *, through_date: str | None = None) -> dict[str, Any] | None:
@@ -128,6 +151,10 @@ def book_year_summary(connection, asset_id: str, year: int, *, through_date: str
     native = native_year_summary(connection, asset_id, year, through_date=through_date)
     if native is not None:
         return native
+    return historical_year_summary(connection, asset_id, year, through_date=through_date)
+
+
+def historical_year_summary(connection, asset_id: str, year: int, *, through_date: str | None = None):
     import hashlib
     import json
     from .ledger_db import LedgerDB
