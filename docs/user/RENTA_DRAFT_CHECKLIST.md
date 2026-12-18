@@ -65,9 +65,15 @@ of residence) and must be reviewed directly in Renta WEB or with an adviser.
 1. **Business-activity figures.** Compare the activity income, expenses,
    difficult-to-justify allowance and net business result shown in the Renta
    WEB draft (or that you enter into it) against this application's Modelo
-   100 support output for the same year. The allowance is 5% of the positive
-   net result before it, capped at 2,000 EUR per year (7% for fiscal year
-   2023 only). AEAT's pre-filled draft frequently omits business income and
+   100 support output for the same year. Under simplified direct estimation,
+   the general allowance is 5% of positive profit before the allowance,
+   capped at 2,000 EUR per year (7% in 2023). For 2026 the general rate
+   increases to 10% and the annual cap to 3,000 EUR. This applies to the
+   full year in the fourth instalment and the annual return. Earlier
+   quarterly calculations retain the previous rule. See
+   [RDL 43/2026, article 2.Dos](https://www.boe.es/eli/es/rdl/2026/11/24/43).
+   The application models the general rate, with no separate Ceuta calculation.
+   AEAT's pre-filled draft frequently omits business income and
    expenses, or the wrong amount from a withholding certificate can appear
    pre-filled; the taxpayer is responsible for the figures in the submitted
    return regardless of what AEAT pre-filled. Do not confirm the draft

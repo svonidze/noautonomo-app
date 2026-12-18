@@ -119,6 +119,27 @@
   Show known amounts with a missing count and leave the difference unavailable
   if either side is incomplete. An empty quarter has three known zeros.
   These display figures do not affect tax calculations or settlement.
+- The same response includes `irpf`, projected from reviewed tax rows. The
+  income register keeps its original dates and shows IRPF dates and amounts
+  alongside them. A cross-quarter invoice is visible on both sides of the
+  transfer. Its principal contributes only in its recognition quarter.
+  Exchange gains and losses have their own dates. Missing FX or stale
+  attribution leaves the projection unavailable without dropping register totals.
+- Each IRPF entry also exposes `issued_on`, `service_on` and
+  `payment_dates` for display. Keep the date of the transaction visible if
+  it differs from the issue date. Missing evidence yields null or an empty
+  list. A settlement date never selects the quarter or proves full payment.
+  Public demo data cannot access private workpapers.
+- `GET /api/taxes` returns `irpf_calculation` from the selected Modelo 130
+  preview or filing. Reconcile register totals to the changes in boxes 01
+  and 02 since the previous filing, then use the cumulative boxes for the
+  instalment. Keep later corrections separate from this quarter's expenses.
+  Use the prior book totals if the prior return is missing, with an explicit
+  notice. Show no invented allowance for filed boxes. An inconsistent preview
+  prompts a refresh instead of explaining a stale amount with current entries.
+  For filed returns compare cumulative income, deductible expenses
+  (`irpf.ytd_expenses_minor` includes the applicable allowance) and net income
+  with boxes 01, 02 and 03. Show only differences, signed as books minus filing.
 
 ## Counterparty list and detail
 

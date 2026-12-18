@@ -9,7 +9,7 @@ from .counterparty_names import is_oss_non_union_identifier
 from .modelo130 import Modelo130Result, calculate_modelo130
 from .money import cents
 from .tax_rules import (
-    DIFFICULT_EXPENSE_CAP_EUR,
+    difficult_expense_rule_for_year,
     DIRECT_ESTIMATION_IRPF_METHODS,
     NEW_ACTIVITY_REDUCTION_BASE_CAP_EUR,
     NEW_ACTIVITY_REDUCTION_RATE,
@@ -246,6 +246,7 @@ def calculate_modelo130_rows(
         minoracion=reduction,
         include_difficult_expenses=include_difficult_expenses,
         difficult_expenses_rate=difficult_expenses_rate,
+        difficult_expenses_cap=difficult_expense_rule_for_year(year, quarter=quarter).annual_cap_eur,
     )
     values = dict(result.as_dict())
     values["difficult_expenses"] = result.difficult_expenses
@@ -765,7 +766,7 @@ def calculate_modelo100_business_support(
     *,
     year: int,
     difficult_expenses_rate: Decimal,
-    difficult_expenses_cap: Decimal = DIFFICULT_EXPENSE_CAP_EUR,
+    difficult_expenses_cap: Decimal | None = None,
     unsupported_categories: Iterable[str] = (),
     business_activities: Iterable[Mapping[str, Any]] = (),
     annual_adjustment_rows: Iterable[TaxRow] = (),
@@ -793,6 +794,8 @@ def calculate_modelo100_business_support(
     )
     expenses_total = _sum(expenses, "deductible_irpf_eur")
     net_before = cents(income - expenses_total)
+    if difficult_expenses_cap is None:
+        difficult_expenses_cap = difficult_expense_rule_for_year(year).annual_cap_eur
     difficult = cents(min(max(net_before, ZERO) * difficult_expenses_rate, difficult_expenses_cap))
     net_income = cents(net_before - difficult)
     values: dict[str, Any] = {
