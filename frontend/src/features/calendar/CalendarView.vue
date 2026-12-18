@@ -5,6 +5,7 @@ import { formatMessage, localeTag } from '../../core/i18n.ts';
 import { eur, formatDateText, formatPeriod } from '../../core/format.ts';
 import { followSpaLink, type ViewServices } from '../../vue/services.ts';
 import {
+  eventLegend,
   eventMoney,
   modes,
   filters,
@@ -365,6 +366,7 @@ void load();
                     <button
                       v-for="e in events(date).slice(0, 2)"
                       :key="e.id"
+                      class="cal-event"
                       :class="tone(e)"
                       @click="open(e)"
                     >
@@ -394,19 +396,10 @@ void load();
             <span>{{ balance(events(shift(from, n - 1))) }}</span>
           </button>
         </div>
-        <div v-if="mode === 'month' || mode === 'quarter'" class="cal-legend">
-          <span
-            v-for="(key, color) in {
-              positive: 'category.income',
-              negative: 'category.expense',
-              tax: 'category.tax',
-              warning: 'kind.pay',
-              neutral: 'other',
-            }"
-            :class="color"
-            :key="color"
-            >{{ label(key) }}</span
-          >
+        <div class="cal-legend">
+          <span v-for="(key, color) in eventLegend" :key="color" :class="color">{{
+            label(key)
+          }}</span>
         </div>
         <div v-if="!['list', 'day'].includes(mode)" class="cal-bar cal-selected">
           <h3>{{ formatDateText(selected, locale) }} {{ balance(events(selected)) }}</h3>

@@ -75,3 +75,66 @@ test('calendar API requires a session and accepts reads only', async ({ page }) 
     ).status(),
   ).toBe(404);
 });
+
+test('calendar legend matches event fills, borders and compact markers in both themes', async ({
+  page,
+}) => {
+  const examples = [
+    ['income', 'received', 'in', 'positive'],
+    ['expense', 'spent', 'out', 'negative'],
+    ['tax', 'deadline', null, 'tax'],
+    ['reta', 'funds', null, 'warning'],
+    ['reta', 'reta', 'due', 'warning'],
+    ['documents', 'bill', null, 'neutral'],
+  ] as const;
+  await page.route('**/api/calendar?*', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.events = examples.map(([category, kind, flow], i) => ({
+      id: kind,
+      date: '2027-01-' + (25 + i),
+      category,
+      kind,
+      flow,
+      amount_minor: null,
+      status: 'verify',
+    }));
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto('/calendar?date=2027-01-30');
+  await expect(page.locator('.cal-legend .neutral')).toContainText('Документы');
+  await expect(page.locator('.cal-legend .warning')).toContainText('RETA');
+  for (const dark of [false, true]) {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    if (dark) await page.locator('.sidebar').getByRole('switch').check();
+    const palette = await page
+      .locator('.cal-legend span')
+      .evaluateAll((items) => items.map((item) => getComputedStyle(item).borderInlineStartColor));
+    expect(new Set(palette).size).toBe(5);
+    for (const [i, [, , , tone]] of examples.entries()) {
+      const event = page.locator('.cal-event').nth(i);
+      await event.hover();
+      const key = page.locator('.cal-legend .' + tone);
+      await expect(key).toHaveCSS('border-inline-start-width', '4px');
+      for (const prop of ['background-color', 'color', 'border-inline-start-color']) {
+        await expect(event).toHaveCSS(
+          prop,
+          await key.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop),
+        );
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const [i, [, , , tone]] of examples.entries()) {
+      const key = page.locator('.cal-legend .' + tone);
+      const marker = page.locator('.cal-dots i').nth(i);
+      await expect(marker).toBeVisible();
+      await expect(marker).toHaveCSS(
+        'background-color',
+        await key.evaluate((el) => getComputedStyle(el).borderInlineStartColor),
+      );
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+  }
+});

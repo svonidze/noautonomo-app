@@ -98,7 +98,15 @@ export function monthGrid(first: string) {
 export function finished(event: CalendarEvent) {
   return ['done', 'zero', 'overpaid'].includes(event.status);
 }
-export function tone(event: CalendarEvent) {
+export const eventLegend = {
+  positive: 'category.income',
+  negative: 'category.expense',
+  tax: 'category.tax',
+  warning: 'legend.payments',
+  neutral: 'legend.documents',
+} as const;
+
+export function tone(event: CalendarEvent): keyof typeof eventLegend {
   if (event.flow === 'in') return 'positive';
   if (event.flow === 'out') return 'negative';
   if (event.flow === 'due' || event.kind === 'funds') return 'warning';

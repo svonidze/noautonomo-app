@@ -817,6 +817,8 @@ The detail dialog links to the record and, for official deadlines, the source.
 
 Actual income is green and actual payments red. Blue identifies tax milestones,
 amber indicates money to prepare and neutral marks documents and other events.
+Use the same fill, text and colored edge for event labels and their legend in
+both themes. Compact markers and list borders use that same edge color.
 Text must distinguish an unresolved filing decision, a debit request cutoff,
 a payment deadline and actual settlement. A date or receipt alone never proves
 a debit. Summaries cover the full range even when the event list is filtered.
