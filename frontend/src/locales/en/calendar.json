@@ -86,5 +86,6 @@
   "calendar.paymentBasis": "Date and amount from the confirmed payment.",
   "calendar.documentBasis": "Document date. This entry is excluded from cash totals.",
   "calendar.estimatedTotal": "The amount still to pay includes estimates.",
-  "calendar.other": "Other events"
+  "calendar.legend.payments": "Payment deadlines and RETA",
+  "calendar.legend.documents": "Documents and other events"
 }

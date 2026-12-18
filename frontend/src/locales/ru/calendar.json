@@ -86,5 +86,6 @@
   "calendar.paymentBasis": "Дата и сумма взяты из подтвержденного платежа.",
   "calendar.documentBasis": "Указана дата документа. В денежные итоги эта запись не входит.",
   "calendar.estimatedTotal": "В остаток к уплате включены предварительные расчеты.",
-  "calendar.other": "Прочие события"
+  "calendar.legend.payments": "Сроки оплаты и RETA",
+  "calendar.legend.documents": "Документы и другие события"
 }

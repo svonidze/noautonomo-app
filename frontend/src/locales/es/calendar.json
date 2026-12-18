@@ -86,5 +86,6 @@
   "calendar.paymentBasis": "Fecha e importe del pago confirmado.",
   "calendar.documentBasis": "Fecha del documento. Este registro queda fuera del flujo de caja.",
   "calendar.estimatedTotal": "El importe pendiente incluye estimaciones.",
-  "calendar.other": "Otros eventos"
+  "calendar.legend.payments": "Plazos de pago y RETA",
+  "calendar.legend.documents": "Documentos y otros eventos"
 }
