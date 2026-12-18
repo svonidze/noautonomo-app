@@ -204,3 +204,43 @@ test('review period selection and navigation keep the active tab', async ({ page
     await expect(page).toHaveURL(new RegExp(`period=2026-Q2&tab=${tab}$`));
   }
 });
+
+test('both theme switches share a persistent preference, including the phone menu', async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.goto('/settings');
+  const sidebar = page.locator('.sidebar').getByRole('switch');
+  const settings = page.locator('#app').getByRole('switch');
+  await expect(settings).not.toBeChecked();
+  await sidebar.focus();
+  await sidebar.press('Space');
+  await expect(settings).toBeChecked();
+  await page.reload();
+  await expect(sidebar).toBeChecked();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(sidebar).toBeHidden();
+  await page.locator('.nav-toggle').click();
+  await expect(sidebar).toBeVisible();
+  await settings.uncheck();
+  await expect(sidebar).not.toBeChecked();
+  await page.reload();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+});
+
+test('the theme can change when browser storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.goto('/dashboard');
+  const sidebar = page.locator('.sidebar').getByRole('switch');
+  await sidebar.check();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.reload();
+  await expect(sidebar).not.toBeChecked();
+});

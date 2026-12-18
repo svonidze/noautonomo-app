@@ -30,6 +30,38 @@
   line-height: 1.45;
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151c1a;
+  --surface: #202926;
+  --surface-muted: #2a3531;
+  --text: #edf4f0;
+  --muted: #b6c4bd;
+  --line: #495952;
+  --accent: #70d7b7;
+  --accent-dark: #91e5cb;
+  --accent-soft: #1d4438;
+  --warning: #f0bf74;
+  --warning-text: #f3cf96;
+  --warning-soft: #493820;
+  --control-border: #8a9b92;
+  --focus-ring: #91e5cb;
+  --muted-on-soft: #c4d2cb;
+  --danger: #ffa9aa;
+  --danger-soft: #4b2b30;
+  --info: #9dcaff;
+  --info-soft: #263c50;
+}
+
+.theme-switch { display: inline-flex; gap: .6rem; align-items: center; cursor: pointer; min-height: 44px; }
+.theme-switch input[type="checkbox"] { width: 1.2rem; height: 1.2rem; min-height: 0; }
+.sidebar-theme { margin: auto 12px 8px; padding: 0 10px; }
+.sidebar:has(.sidebar-theme) { overflow-y: auto; }
+@media (max-width: 760px) {
+  .sidebar-theme { display: none; }
+  .menu-open .sidebar-theme { display: inline-flex; grid-column: 1 / -1; margin: 0; }
+}
+
 /* Contextual status controls use the existing palette and remain readable
    without relying on color or a hover-only interaction. */
 /* A status cell is a badge and at most one line: the reason, then its link inline. */
@@ -39,9 +71,9 @@
 .status-details-button { text-decoration: underline; text-underline-offset: 3px; }
 .status-context .status-details-button { padding: 0; }
 .badge.status-neutral { color: var(--text); background: var(--surface-muted); }
-.badge.status-pending { color: #714307; background: var(--warning-soft); }
-.badge.status-attention { color: #812525; background: var(--danger-soft); }
-.badge.status-positive { color: #07573f; background: var(--accent-soft); }
+.badge.status-pending { color: light-dark(#714307, var(--warning-text)); background: var(--warning-soft); }
+.badge.status-attention { color: light-dark(#812525, var(--danger)); background: var(--danger-soft); }
+.badge.status-positive { color: light-dark(#07573f, var(--accent-dark)); background: var(--accent-soft); }
 .value-detail, .amortization-summary span, .amortization-summary small { display: block; }
 .value-detail, .amortization-summary small { margin-top: 5px; color: var(--muted); }
 .term-help { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--accent-dark); font-size: 13px; vertical-align: middle; }
@@ -117,7 +149,7 @@ button {
   display: grid;
   place-items: center;
   color: #fff;
-  background: var(--accent);
+  background: light-dark(var(--accent), #146e58);
   border-radius: 6px;
   font-weight: 800;
 }
@@ -275,7 +307,7 @@ button {
   min-height: 38px;
   padding: 3px;
   background: var(--surface);
-  border: 1px solid #cbd4d0;
+  border: 1px solid light-dark(#cbd4d0, var(--line));
   border-radius: 5px;
 }
 
@@ -292,7 +324,7 @@ button {
 .locale-control button.active {
   color: var(--text);
   background: var(--surface-muted);
-  box-shadow: inset 0 0 0 1px #cbd4d0;
+  box-shadow: inset 0 0 0 1px light-dark(#cbd4d0, var(--line));
 }
 
 .period-control {
@@ -337,9 +369,9 @@ button:disabled {
 .icon-button {
   width: 38px;
   padding: 0;
-  color: #4b5854;
+  color: light-dark(#4b5854, var(--muted));
   background: var(--surface);
-  border-color: #cbd4d0;
+  border-color: light-dark(#cbd4d0, var(--line));
   font-size: 1.15rem;
 }
 
@@ -356,12 +388,12 @@ button:disabled {
 
 .primary-button {
   color: #fff;
-  background: var(--accent);
+  background: light-dark(var(--accent), #146e58);
   border-color: var(--accent);
 }
 
 .primary-button:hover {
-  background: var(--accent-dark);
+  background: light-dark(var(--accent-dark), #175d4d);
 }
 
 .primary-button:disabled {
@@ -372,7 +404,7 @@ button:disabled {
 .secondary-button {
   color: var(--text);
   background: var(--surface);
-  border-color: #cbd4d0;
+  border-color: light-dark(#cbd4d0, var(--line));
 }
 
 /* A link styled as a button keeps the button's box, not the link underline. */
@@ -402,9 +434,9 @@ a.secondary-button {
   justify-items: center;
   gap: 10px;
   padding: 24px;
-  color: #7d3535;
+  color: light-dark(#7d3535, var(--danger));
   background: var(--danger-soft);
-  border: 1px solid #e4b6b6;
+  border: 1px solid light-dark(#e4b6b6, var(--line));
   border-radius: var(--radius);
 }
 
@@ -442,7 +474,7 @@ a.secondary-button {
 .skeleton-line {
   height: 14px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--surface-muted) 25%, #e2e8e5 40%, var(--surface-muted) 60%);
+  background: linear-gradient(90deg, var(--surface-muted) 25%, light-dark(#e2e8e5, var(--surface-muted)) 40%, var(--surface-muted) 60%);
   background-size: 300% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
@@ -482,10 +514,10 @@ a.secondary-button {
 .period-note {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border: 1px solid #ebcc9b;
+  border: 1px solid light-dark(#ebcc9b, var(--line));
   border-radius: var(--radius);
   background: var(--warning-soft);
-  color: #71470f;
+  color: light-dark(#71470f, var(--warning-text));
   font-size: 0.84rem;
 }
 
@@ -497,7 +529,7 @@ a.secondary-button {
 }
 
 .period-note.posting-warning {
-  border-color: #efc88c;
+  border-color: light-dark(#efc88c, var(--line));
 }
 
 .period-note strong,
@@ -808,7 +840,7 @@ table {
 th,
 td {
   padding: 10px 12px;
-  border-bottom: 1px solid #e5e9e7;
+  border-bottom: 1px solid light-dark(#e5e9e7, var(--line));
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
@@ -816,7 +848,7 @@ td {
 
 th {
   color: var(--muted);
-  background: #f8faf9;
+  background: light-dark(#f8faf9, var(--surface-muted));
   font-size: 0.72rem;
   font-weight: 650;
   text-transform: uppercase;
@@ -831,7 +863,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover td {
-  background: #f8faf9;
+  background: light-dark(#f8faf9, var(--surface-muted));
 }
 
 .cell-primary {
@@ -863,7 +895,7 @@ tbody tr:hover td {
   min-height: 24px;
   padding: 2px 8px;
   border-radius: 999px;
-  color: #47524f;
+  color: light-dark(#47524f, var(--text));
   background: var(--surface-muted);
   font-size: 0.72rem;
   white-space: nowrap;
@@ -872,7 +904,7 @@ tbody tr:hover td {
 .badge.posted,
 .badge.included_in_snapshot,
 .badge.filed {
-  color: #0b654f;
+  color: light-dark(#0b654f, var(--accent-dark));
   background: var(--accent-soft);
 }
 
@@ -884,7 +916,7 @@ tbody tr:hover td {
 
 .issues-list li {
   padding: 12px 14px;
-  border-bottom: 1px solid #e5e9e7;
+  border-bottom: 1px solid light-dark(#e5e9e7, var(--line));
 }
 
 .issues-list li:last-child {
@@ -916,13 +948,13 @@ tbody tr:hover td {
 .issue-details summary {
   width: fit-content;
   cursor: pointer;
-  color: #52615c;
+  color: light-dark(#52615c, var(--muted));
 }
 
 .issue-details code {
   display: block;
   margin: 7px 0 3px;
-  color: #52615c;
+  color: light-dark(#52615c, var(--muted));
   overflow-wrap: anywhere;
 }
 
@@ -946,8 +978,8 @@ tbody tr:hover td {
 .posting-stat {
   min-width: 0;
   padding: 12px;
-  background: #f8faf9;
-  border: 1px solid #e1e6e4;
+  background: light-dark(#f8faf9, var(--surface-muted));
+  border: 1px solid light-dark(#e1e6e4, var(--line));
   border-radius: 6px;
 }
 
@@ -1008,7 +1040,7 @@ tbody tr:hover td {
 }
 
 .posting-results {
-  border-top: 1px solid #e5e9e7;
+  border-top: 1px solid light-dark(#e5e9e7, var(--line));
   padding-top: 14px;
 }
 
@@ -1041,7 +1073,7 @@ tbody tr:hover td {
 
 /* The row the queue's «Провести» opened (`#posting-row-<id>`); beats the hover background. */
 .table-wrap tbody tr.posting-row-target td {
-  background: #e9f6f1;
+  background: light-dark(#e9f6f1, var(--accent-soft));
 }
 
 .table-wrap tbody tr.posting-row-target td:first-child {
@@ -1287,8 +1319,8 @@ tbody tr:hover td {
 
 .casilla {
   padding: 10px;
-  background: #f7f9f8;
-  border: 1px solid #e1e6e4;
+  background: light-dark(#f7f9f8, var(--surface-muted));
+  border: 1px solid light-dark(#e1e6e4, var(--line));
   border-radius: 5px;
 }
 
@@ -1597,7 +1629,7 @@ td .text-button:not(.inline-button),
   margin: 14px 18px;
   padding: 18px;
   color: var(--muted);
-  background: #f8faf9;
+  background: light-dark(#f8faf9, var(--surface-muted));
   border: 1px dashed #9daca7;
   border-radius: 6px;
   text-align: center;
@@ -1652,9 +1684,9 @@ td .text-button:not(.inline-button),
   gap: 6px;
   margin: 0 18px 12px;
   padding: 10px 12px;
-  color: #4b5854;
-  background: #f8faf9;
-  border: 1px solid #dce4e0;
+  color: light-dark(#4b5854, var(--muted));
+  background: light-dark(#f8faf9, var(--surface-muted));
+  border: 1px solid light-dark(#dce4e0, var(--line));
   border-radius: 6px;
 }
 
@@ -1676,7 +1708,7 @@ td .text-button:not(.inline-button),
   gap: 8px;
   min-height: 64px;
   padding: 12px 18px;
-  background: #f8faf9;
+  background: light-dark(#f8faf9, var(--surface-muted));
   border-top: 1px solid var(--line);
 }
 
@@ -1751,6 +1783,7 @@ td .text-button:not(.inline-button),
 }
 
 /* --focus-ring is 2.32:1 on the sidebar; this green is 8.21:1 there. */
+.sidebar-theme input:focus-visible,
 .nav-item:focus-visible,
 .nav-toggle:focus-visible {
   outline-color: #6dd2b8;
@@ -1846,7 +1879,7 @@ td .text-button:not(.inline-button),
 }
 
 .review-tabs [role="tab"][aria-selected="true"] .tab-count {
-  color: #07573f;
+  color: light-dark(#07573f, var(--accent-dark));
   background: var(--accent-soft);
 }
 
@@ -1889,23 +1922,23 @@ td .text-button:not(.inline-button),
 }
 
 .review-summary-card.ready {
-  background: #e9f6f1;
-  border-color: #b8ddd0;
+  background: light-dark(#e9f6f1, var(--accent-soft));
+  border-color: light-dark(#b8ddd0, var(--line));
 }
 
 .review-summary-card.needs_review {
-  background: #eef3fb;
-  border-color: #c6d4e8;
+  background: light-dark(#eef3fb, var(--info-soft));
+  border-color: light-dark(#c6d4e8, var(--line));
 }
 
 .review-summary-card.deferred {
   background: var(--warning-soft);
-  border-color: #eed39f;
+  border-color: light-dark(#eed39f, var(--line));
 }
 
 .review-summary-card.blocked {
   background: var(--danger-soft);
-  border-color: #e9b5b5;
+  border-color: light-dark(#e9b5b5, var(--line));
 }
 
 /* After the tone colours, so a pressed card always shows the dark border. */
@@ -1997,17 +2030,17 @@ td .text-button:not(.inline-button),
 .review-alert.info,
 .review-alert.success {
   background: var(--info-soft);
-  border-color: #c8d9ee;
+  border-color: light-dark(#c8d9ee, var(--line));
 }
 
 .review-alert.warning {
   background: var(--warning-soft);
-  border-color: #eed39f;
+  border-color: light-dark(#eed39f, var(--line));
 }
 
 .review-alert.error {
   background: var(--danger-soft);
-  border-color: #e6b5b5;
+  border-color: light-dark(#e6b5b5, var(--line));
 }
 
 .review-form {
@@ -2075,8 +2108,8 @@ td .text-button:not(.inline-button),
 }
 
 .review-step.unsupported {
-  border-color: #e4bcbc;
-  background: #fff8f8;
+  border-color: light-dark(#e4bcbc, var(--line));
+  background: light-dark(#fff8f8, var(--danger-soft));
 }
 
 .review-facts-list {
@@ -2090,7 +2123,7 @@ td .text-button:not(.inline-button),
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #d8dfdc;
+  border-bottom: 1px solid light-dark(#d8dfdc, var(--line));
 }
 
 .review-facts-list dt {
@@ -2169,7 +2202,7 @@ textarea {
   overflow: auto;
   padding: 14px;
   color: var(--text);
-  background: #f7faf8;
+  background: light-dark(#f7faf8, var(--surface-muted));
   border: 1px solid var(--line);
   border-radius: 10px;
   font-size: 0.8rem;
@@ -2366,7 +2399,7 @@ textarea {
   min-height: 38px;
   padding: 0 16px;
   color: #fff;
-  background: var(--danger);
+  background: light-dark(var(--danger), #923d47);
   border: 0;
   border-radius: var(--radius);
   font-weight: 600;
@@ -2965,14 +2998,14 @@ textarea {
 .wf-rule-card ul { margin: 0; padding-left: 20px; }
 .wf-rule small, .wf-rule-risk { color: var(--muted); }
 .wf-risk { margin-left: 8px; }
-.wf-rule-stale { color: #714307; }
+.wf-rule-stale { color: light-dark(#714307, var(--warning-text)); }
 /* Three in-page steps; the current one is marked, every step stays a plain link. */
 .wf-steps ol { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; }
 .wf-steps a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-weight: 600; text-decoration: none; }
 .wf-steps a:hover, .wf-steps a[aria-current="step"] { color: var(--accent-dark); }
 .wf-step-number { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; font-size: .85rem; }
 .wf-steps a[aria-current="step"] .wf-step-number { color: var(--surface); background: var(--accent-dark); border-color: var(--accent-dark); }
-.wf-remaining { padding: 14px 16px; border: 1px solid #eed39f; border-radius: 10px; background: var(--warning-soft); }
+.wf-remaining { padding: 14px 16px; border: 1px solid light-dark(#eed39f, var(--line)); border-radius: 10px; background: var(--warning-soft); }
 .wf-remaining h3 { margin: 0 0 8px; font-size: 1rem; }
 .wf-remaining ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
 .wf-remaining a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
@@ -3016,6 +3049,7 @@ textarea {
 .settings-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .settings-panel label { display: grid; gap: 7px; margin: 16px 0 8px; font-weight: 600; }
 .settings-panel input, .settings-panel select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--control-border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); color: var(--text); }
+.settings-panel .theme-switch { display: flex; }
 .settings-panel input[readonly] { background: var(--surface-muted); }
 .settings-hint { color: var(--muted); font-size: .9rem; line-height: 1.55; }
 .settings-warning { padding: 12px 14px; border-left: 3px solid var(--warning); background: var(--warning-soft); font-size: .9rem; line-height: 1.55; }
