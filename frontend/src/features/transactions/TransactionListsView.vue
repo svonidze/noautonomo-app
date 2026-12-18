@@ -17,6 +17,7 @@ import {
   type TransactionRow,
   type ExpensePage,
   type QuarterAmount,
+  type QuarterTotals as Totals,
 } from './model.ts';
 const props = defineProps<{ context: TransactionListContext }>();
 const { locale, t } = useLocale();
@@ -25,6 +26,11 @@ const query = ref(props.context.query),
 const page = shallowRef<ExpensePage>(),
   purchase = shallowRef<QuarterAmount>(),
   income = shallowRef<TransactionRow[]>([]);
+const register = shallowRef<Totals>();
+const incoming = computed(
+  () =>
+    register.value?.irpf?.entries.filter((r) => r.register_period !== props.context.period) ?? [],
+);
 const busy = ref(false),
   error = shallowRef<unknown>();
 const kinds = ['purchase', 'amortization'] as const;
@@ -151,6 +157,7 @@ function copy(row: TransactionRow) {
           :period="context.period"
           :request="context.services.request"
           :purchase="purchase"
+          @loaded="register = $event"
         />
       </div>
       <div class="toolbar-filters">
@@ -269,12 +276,35 @@ function copy(row: TransactionRow) {
       </section>
     </template>
     <section v-else class="panel">
+      <div v-if="register?.irpf" class="income-irpf-summary">
+        <strong
+          >{{ t('irpf.quarterIncome') }} ·
+          {{ eur(register.irpf.income_minor / 100, locale) }}</strong
+        >
+        <p>{{ t('irpf.scope') }}</p>
+        <p v-for="(fx, index) in register.irpf.fx" :key="index">
+          {{ t(fx.amount_minor > 0 ? 'irpf.fxGain' : 'irpf.fxLoss') }} · {{ fx.document_number }} ·
+          {{ eur(fx.amount_minor / 100, locale) }}
+          <span v-if="fx.amount_minor < 0">({{ t('irpf.inExpenses') }})</span>
+        </p>
+        <p v-for="row in incoming" :key="row.transaction_id">
+          {{
+            t('irpf.incoming', {
+              invoice: row.document_number || row.counterparty,
+              period: formatPeriod(row.register_period, locale),
+              amount: eur(row.income_minor / 100, locale),
+            })
+          }}
+        </p>
+      </div>
+      <p v-else-if="register?.irpf === null" class="period-note">{{ t('irpf.unavailable') }}</p>
       <p v-if="busy && !income.length" role="status">{{ t('common.loading') }}</p>
       <div id="transactions-table">
         <IncomeTable
           :services="context.services"
           v-if="!busy || income.length"
           :rows="income"
+          :irpf="register?.irpf"
           :target="context.copyTarget"
           :query="query"
           :copy="copy"

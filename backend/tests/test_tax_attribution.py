@@ -370,3 +370,129 @@ def test_posting_preserves_attribution_but_document_revocation_invalidates_it(tm
         assert attribution_view(db, identifier)['stale'] is True
         with pytest.raises(CalculationBlocked, match='Source facts changed'):
             calc130(load_tax_rows(db, 2025), 2025)
+
+
+def test_irpf_register_shows_transfers_in_both_quarters_and_separates_fx(tmp_path):
+    from autonomo_taxes.irpf_breakdown import quarter_irpf
+
+    with initialize(tmp_path / "periods.sqlite") as db:
+        tx = source(db, tmp_path, day="2026-10-03")
+        packet = decision(db, tx, irpf_date="2026-09-28", iva_date="2026-10-15")
+        packet["decision"]["fx"][0]["date"] = "2026-10-21"
+        packet["decision"]["fx"][1]["date"] = "2026-11-18"
+        apply_attribution(db, packet, actor="test")
+        before = list(db.connection.iterdump())
+        q3, q4 = (quarter_irpf(db, period) for period in ("2026-Q3", "2026-Q4"))
+        assert q3["entries"] == q4["entries"] == [{
+            "issued_on": "2026-10-03", "service_on": None, "payment_dates": [],
+            "transaction_id": tx, "document_number": "DEMO-NORTH-41",
+            "counterparty": "Example North Services",
+            "register_date": "2026-10-03", "register_period": "2026-Q4", "register_minor": 94000,
+            "attributed": True, "irpf_date": "2026-09-28", "irpf_period": "2026-Q3", "income_minor": 92000,
+        }]
+        assert q3["income_minor"] == 92000
+        assert q3["fx"] == []
+        assert q4["prior_income_minor"] == 92000
+        assert q4["prior_allowance_minor"] == 4600
+        assert q4["income_minor"] == 1500
+        assert q4["expenses_minor"] == 300
+        assert q4["fx"] == [
+            {"document_number": "DEMO-NORTH-41", "date": "2026-10-21", "amount_minor": 1500},
+            {"document_number": "DEMO-NORTH-41", "date": "2026-11-18", "amount_minor": -300},
+        ]
+        assert list(db.connection.iterdump()) == before
+
+
+def test_income_dates_are_display_only_with_late_partial_and_unmatched_receipts(tmp_path):
+    from autonomo_taxes.irpf_breakdown import quarter_irpf
+    with initialize(tmp_path / "dates.sqlite") as db:
+        tx = source(db, tmp_path, day="2026-07-04")
+        db.connection.execute("UPDATE documents SET issued_on='2026-07-02' WHERE document_type='income_invoice'")
+        packet = decision(db, tx, irpf_date="2026-06-30", iva_date="2026-07-12")
+        packet["decision"]["fx"] = []
+        apply_attribution(db, packet, actor="test")
+        before = quarter_irpf(db, "2026-Q2")
+        for day, match in [("2026-07-07", "ambiguous"), ("2026-08-01", "unmatched"),
+                           ("2026-09-30", "manual"), ("2026-10-13", "exact")]:
+            db.add_payment(paid_on=day, amount_minor=47000, currency="EUR",
+                           source_hash="test-" + day, transaction_id=tx, match_status=match)
+        after = quarter_irpf(db, "2026-Q2")
+        item, = after["entries"]
+        assert item["service_on"] is None
+        assert item["issued_on"] == "2026-07-02"
+        assert item["register_date"] == "2026-07-04"
+        assert item["irpf_date"] == "2026-06-30"
+        assert item["payment_dates"] == ["2026-09-30", "2026-10-13"]
+        assert quarter_irpf(db, "2026-Q3")["entries"] == [item]
+        assert not quarter_irpf(db, "2026-Q4")["entries"]
+        item["payment_dates"] = []
+        assert after == before
+
+
+def test_income_dates_require_bound_review_evidence_and_never_expose_it(tmp_path):
+    from autonomo_taxes.irpf_breakdown import quarter_irpf
+    with initialize(tmp_path / "dates.sqlite") as db:
+        tx = source(db, tmp_path)
+        data = {"invoice": "SYN-41", "original_transaction_id": tx,
+                "service_end": "2024-12-20", "payment_on": "2025-03-20"}
+        path = tmp_path / "maintenance" / "review.json"
+        path.parent.mkdir()
+        packet = decision(db, tx)
+        packet["evidence_ref"] = str(path) + "#matrix:SYN-41"
+        apply_attribution(db, packet, actor="test")
+
+        def read(root=tmp_path):
+            return quarter_irpf(db, "2025-Q1", private_root=root)["entries"][0]
+
+        assert read()["payment_dates"] == []  # FX by itself proves no receipt
+        path.write_text(json.dumps({"cases": [{"matrix": [data]}, {"matrix": [data]}]}))
+        assert read(None)["payment_dates"] == []
+        entry = read()
+        assert entry["payment_dates"] == ["2025-03-20"]
+        assert entry["service_on"] == "2024-12-20"
+        assert entry["irpf_period"] == "2024-Q4"
+        assert str(path) not in json.dumps(entry)
+        path.write_text(json.dumps({"cases": [{"matrix": [data]},
+            {"matrix": [dict(data, payment_on="2025-01-05")]}]}))
+        assert read()["payment_dates"] == []
+        path.write_text(json.dumps([dict(data, original_transaction_id="other")]))
+        assert read()["payment_dates"] == []
+        path.write_text("invalid json")
+        assert read()["service_on"] is None
+        path.unlink()
+        outside = tmp_path / "other.json"
+        outside.write_text(json.dumps([data]))
+        path.symlink_to(outside)
+        assert read()["payment_dates"] == []
+
+
+def test_income_dates_check_bank_reference_and_service_evidence(tmp_path):
+    from autonomo_taxes.irpf_breakdown import quarter_irpf
+    with initialize(tmp_path / "dates.sqlite") as db:
+        tx = source(db, tmp_path)
+        packet = decision(db, tx)
+        path = tmp_path / "prepare" / "receipt.json"
+        path.parent.mkdir()
+        paper = path.with_name("service.json")
+        packet["evidence_ref"] = str(path)
+        packet["decision"]["irpf"]["evidence_ref"] = str(paper) + "#SYN"
+        packet["decision"]["fx"] = [dict(packet["decision"]["fx"][0],
+            event_key="receipt:test-bank", evidence_ref=str(path))]
+        apply_attribution(db, packet, actor="test")
+        evidence = {"invoice": "SYN", "literal_source_identifier": "DEMO-NORTH-41",
+                    "invoice_issue_date": "2025-01-08", "irpf_recognition_date": "2024-12-20",
+                    "irpf_revenue_eur": "920", "service_end": "2024-12-20"}
+        paper.write_text(json.dumps([evidence]))
+        bank = {"incomeBankID": "test-bank", "date": "2025-01-17", "deleted": False, "hold": False}
+
+        def read(operation):
+            path.write_text(json.dumps({"full_settlement_confirmed": True,
+                "event_key": "receipt:test-bank", "bank_operation": operation}))
+            return quarter_irpf(db, "2024-Q4", private_root=tmp_path)["entries"][0]
+
+        assert read(bank)["payment_dates"] == ["2025-01-17"]
+        assert read(bank)["service_on"] == "2024-12-20"
+        for change in ({"incomeBankID": "other"}, {"date": "2025-01-16"}, {"hold": True}, {"deleted": True}):
+            assert read({**bank, **change})["payment_dates"] == []
+        paper.write_text(json.dumps([dict(evidence, invoice_issue_date="2024-12-21")]))
+        assert read(bank)["service_on"] is None

@@ -22,7 +22,7 @@ from .parsers import (
     scan_income_dir,
 )
 from .reports import _deductible_before_from_total
-from .tax_rules import difficult_expense_rate_for_year
+from .tax_rules import difficult_expense_rule_for_year
 
 
 @dataclass(frozen=True)
@@ -122,13 +122,14 @@ def run_history_audit(
             )
         )
         previous, _ = previous_positive_payments_with_warnings(tax_report_dir, report.year, report.quarter)
+        rule = difficult_expense_rule_for_year(report.year, quarter=report.quarter)
         calculated = calculate_modelo130(
             income_ytd,
             local_expense_before_5,
             previous,
             minoracion=target["13"],
             include_difficult_expenses=False,
-            difficult_expenses_rate=difficult_expense_rate_for_year(report.year),
+            difficult_expenses_rate=rule.rate,
         )
         raw = _raw_ytd_totals(raw_expenses, report.year, report.quarter, derived_fx)
         quarter_raw = _raw_quarter_totals(raw_expenses, report.year, report.quarter, derived_fx)
@@ -141,7 +142,7 @@ def run_history_audit(
         provision_before_5 = _deductible_before_from_total(
             target["01"],
             target["02"],
-            rate=difficult_expense_rate_for_year(report.year),
+            rate=rule.rate, cap=rule.annual_cap_eur,
         )
         provision_difficult = cents(target["02"] - provision_before_5)
         no_provision_gross_model = raw["non_asset_gross_eur"]

@@ -119,6 +119,27 @@
   Show known amounts with a missing count and leave the difference unavailable
   if either side is incomplete. An empty quarter has three known zeros.
   These display figures do not affect tax calculations or settlement.
+- The same response includes `irpf`, projected from reviewed tax rows. The
+  income register keeps its original dates and shows IRPF dates and amounts
+  alongside them. A cross-quarter invoice is visible on both sides of the
+  transfer. Its principal contributes only in its recognition quarter.
+  Exchange gains and losses have their own dates. Missing FX or stale
+  attribution leaves the projection unavailable without dropping register totals.
+- Each IRPF entry also exposes `issued_on`, `service_on` and
+  `payment_dates` for display. Keep the date of the transaction visible if
+  it differs from the issue date. Missing evidence yields null or an empty
+  list. A settlement date never selects the quarter or proves full payment.
+  Public demo data cannot access private workpapers.
+- `GET /api/taxes` returns `irpf_calculation` from the selected Modelo 130
+  preview or filing. Reconcile register totals to the changes in boxes 01
+  and 02 since the previous filing, then use the cumulative boxes for the
+  instalment. Keep later corrections separate from this quarter's expenses.
+  Use the prior book totals if the prior return is missing, with an explicit
+  notice. Show no invented allowance for filed boxes. An inconsistent preview
+  prompts a refresh instead of explaining a stale amount with current entries.
+  For filed returns compare cumulative income, deductible expenses
+  (`irpf.ytd_expenses_minor` includes the applicable allowance) and net income
+  with boxes 01, 02 and 03. Show only differences, signed as books minus filing.
 
 ## Counterparty list and detail
 
@@ -780,3 +801,26 @@ service stops or full-root backups. Keep the current palette, components and RU/
   and takes focus, and «Подтвердить и провести» becomes the one primary
   action. Without a previewable original (PDF, JPEG, PNG) the source is one
   compact line with «Открыть документ».
+
+## Financial calendar
+
+The private application opens Calendar immediately after Overview in the menu.
+The screen defaults to the current Madrid month. Its own date, view, filters and
+half-open interval live in the URL. The global quarter and posting controls stay
+hidden. Read-only navigation must work even before the first accounting period.
+
+Use the existing palette and focus rings. A quarter has three month grids, a week
+starts on Monday, and a selected date opens its events below the grid. Small
+screens keep compact dates with counts and a text alternative for every event.
+List mode accepts inclusive date inputs, retains search, and sorts by date.
+The detail dialog links to the record and, for official deadlines, the source.
+
+Actual income is green and actual payments red. Blue identifies tax milestones,
+amber indicates money to prepare and neutral marks documents and other events.
+Text must distinguish an unresolved filing decision, a debit request cutoff,
+a payment deadline and actual settlement. A date or receipt alone never proves
+a debit. Summaries cover the full range even when the event list is filtered.
+The 7-day and 30-day sections always start today. Outstanding issues are global.
+Unknown amounts and missing exchange rates remain visible outside known totals.
+Use synthetic ledgers for browser checks, including keyboard navigation, the
+375 px layout, RU/EN/ES, prior-year filings, and a ledger without periods.

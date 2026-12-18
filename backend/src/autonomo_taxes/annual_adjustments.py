@@ -216,7 +216,9 @@ def annual_preview(db: LedgerDB, year: int, *, through: date | None = None) -> d
     adjustments = list_adjustments(db, year)
     provisional = any(not a["voided"] and a["evidence_status"] == "provisional"
         and a["recognized_on"] <= through.isoformat() for a in adjustments)
-    rule = difficult_expense_rule_for_year(year)
+    rule = difficult_expense_rule_for_year(
+        year, quarter=(through.month + 2) // 3, activities=db.list_business_activities(),
+    )
     result = calculate_modelo100_business_support(
         load_tax_rows(db, year, allow_authoritative_history=True, through=through), year=year,
         difficult_expenses_rate=rule.rate, difficult_expenses_cap=rule.annual_cap_eur,

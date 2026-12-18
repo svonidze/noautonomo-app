@@ -676,6 +676,7 @@ def _new_activity_support(net_before_difficult: str, *, year: int = 2026, **fact
         rows,
         year=year,
         difficult_expenses_rate=Decimal("0.05"),
+        difficult_expenses_cap=Decimal("2000.00"),  # isolate the new-activity reduction
         **facts,
     ).values
 

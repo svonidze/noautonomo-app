@@ -6,6 +6,8 @@ import { errorDescriptor, errorMessage } from '../../core/error-message.ts';
 import { ApiError } from '../../core/http.ts';
 import { formatMessage, message, messageIds } from '../../core/i18n.ts';
 import ChartHost from '../../charts/ChartHost.vue';
+import IrpfBreakdown from './IrpfBreakdown.vue';
+import type { QuarterTotals as Totals } from '../transactions/model.ts';
 import QuarterTotals from '../transactions/QuarterTotals.vue';
 import TaxFormCard from './TaxFormCard.vue';
 import RetaCheckCard from './RetaCheckCard.vue';
@@ -13,6 +15,7 @@ import { createFinancePresentation, formPayment } from './presentation.ts';
 import type { OverviewContext, TaxesData } from './model.ts';
 const props = defineProps<{ context: OverviewContext }>();
 const { locale, t } = useLocale();
+const register = shallowRef<Totals>();
 const data = shallowRef<TaxesData>(),
   error = shallowRef<unknown>(),
   loading = ref(true),
@@ -201,7 +204,19 @@ const retry = () => (forbidden() ? window.location.reload() : void load());
     <p v-if="summary?.requires_reconciliation" class="period-note posting-warning">
       {{ t('taxes.amendedNotice') }}
     </p>
-    <QuarterTotals view="taxes" :period="context.period" :request="context.services.request" />
+    <QuarterTotals
+      :key="generation"
+      view="taxes"
+      :period="context.period"
+      :request="context.services.request"
+      @loaded="register = $event"
+    />
+    <IrpfBreakdown
+      v-if="register && register.period === data.period && !future"
+      :totals="register"
+      :calculation="data.irpf_calculation"
+      :summary="summary"
+    />
     <div class="tax-form-grid">
       <TaxFormCard
         :read-only="context.services.readOnly"

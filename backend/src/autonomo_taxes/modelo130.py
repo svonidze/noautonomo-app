@@ -91,11 +91,13 @@ def calculate_modelo130(
     include_difficult_expenses: bool = True,
     *,
     difficult_expenses_rate: Decimal,
+    difficult_expenses_cap: Decimal = DIFFICULT_EXPENSE_CAP_EUR,
 ) -> Modelo130Result:
     income_ytd = cents(income_ytd)
     deductible_before_difficult_ytd = cents(deductible_before_difficult_ytd)
     hard_to_justify = (
-        difficult_expenses(income_ytd, deductible_before_difficult_ytd, rate=difficult_expenses_rate)
+        difficult_expenses(income_ytd, deductible_before_difficult_ytd,
+                           rate=difficult_expenses_rate, cap=difficult_expenses_cap)
         if include_difficult_expenses
         else Decimal("0.00")
     )

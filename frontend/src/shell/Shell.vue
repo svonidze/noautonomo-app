@@ -39,9 +39,25 @@ const publicLinks = computed(() => ({
   blog: locale.value === 'en' ? '/blog/' : `/blog/${locale.value}/`,
 }));
 const navigationViews = computed(() =>
-  runtime.readOnly ? views.map((v) => (v === 'government-cases' ? 'aeat-documents' : v)) : views,
+  runtime.readOnly
+    ? views
+        .filter((v) => v !== 'calendar')
+        .map((v) => (v === 'government-cases' ? 'aeat-documents' : v))
+    : views,
 );
-const icons = ['▦', '↗', '↙', '✓', '◇', '%', '◎', '▤', '⚙'];
+const icons = {
+  dashboard: '▦',
+  calendar: '▧',
+  income: '↗',
+  expenses: '↙',
+  review: '✓',
+  assets: '◇',
+  taxes: '%',
+  contacts: '◎',
+  'government-cases': '▤',
+  'aeat-documents': '▤',
+  settings: '⚙',
+};
 const shellMessageKey = (prefix: 'nav' | 'titles', value: string) =>
   `${prefix}.${value === 'aeat-documents' ? 'aeatDocuments' : value === 'government-cases' ? 'governmentCases' : value}`;
 const detail = computed(() => Boolean(route.value?.id));
@@ -125,7 +141,7 @@ const refreshLabel = computed(() =>
     </button>
     <nav id="primary-nav" class="primary-nav" :aria-label="t('nav.aria')">
       <a
-        v-for="(item, index) in navigationViews"
+        v-for="item in navigationViews"
         :key="item"
         class="nav-item"
         :class="{ active: navView === item }"
@@ -137,7 +153,7 @@ const refreshLabel = computed(() =>
           closeMenu();
           followSpaLink($event, navigate);
         "
-        ><span aria-hidden="true">{{ icons[index] }}</span
+        ><span aria-hidden="true">{{ icons[item] }}</span
         ><span :data-i18n="shellMessageKey('nav', item)">{{
           formatMessage(shellMessageKey('nav', item))
         }}</span></a
@@ -174,9 +190,13 @@ const refreshLabel = computed(() =>
         <label
           class="period-control"
           :hidden="
-            ['contact-detail', 'settings', 'aeat-documents', 'government-cases'].includes(
-              route?.view || '',
-            )
+            [
+              'contact-detail',
+              'settings',
+              'aeat-documents',
+              'government-cases',
+              'calendar',
+            ].includes(route?.view || '')
           "
           ><span>{{ t('toolbar.period') }}</span
           ><select
@@ -202,7 +222,11 @@ const refreshLabel = computed(() =>
           :class="{ busy }"
           :title="runtime.readOnly ? t('demo.readOnlyReason') : refreshLabel"
           :aria-label="refreshLabel"
-          :hidden="['settings', 'aeat-documents', 'government-cases'].includes(route?.view || '')"
+          :hidden="
+            ['settings', 'aeat-documents', 'government-cases', 'calendar'].includes(
+              route?.view || '',
+            )
+          "
           :disabled="
             runtime.readOnly || busy || (detail && route?.view !== 'contact-detail' && !resolved)
           "
@@ -216,7 +240,9 @@ const refreshLabel = computed(() =>
           :hidden="
             !route ||
             detail ||
-            ['settings', 'aeat-documents', 'government-cases'].includes(route?.view || '') ||
+            ['settings', 'aeat-documents', 'government-cases', 'calendar'].includes(
+              route?.view || '',
+            ) ||
             (route?.view === 'review' && reviewTab === 'posting')
           "
         >

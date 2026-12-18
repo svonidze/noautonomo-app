@@ -2232,3 +2232,49 @@ def test_host_header_parts_requires_a_valid_same_origin_target() -> None:
 
 
 pytestmark = pytest.mark.web
+
+
+@pytest.mark.parametrize("gross,allowance,payment", [(1_000_000, 100_000, 180_000), (5_000_000, 300_000, 940_000)])
+def test_q4_rebuilds_pre_rdl_preview_read_only_and_preserves_filed_q3(tmp_path, gross, allowance, payment):
+    config = _config(tmp_path)
+    period = "2026-Q4"
+    with LedgerDB.initialize(config.database) as db:
+        db.add_obligation(period_key="2026-Q3", obligation_code="130", filing_status="filed")
+        db.create_filing_snapshot(
+            "2026-Q3", filed_on="2026-10-08", status="baseline", form_code="130",
+            payload=_snapshot_payload("130", filed_values={
+                "01": "1500.00", "02": "75.00", "03": "1425.00", "04": "285.00",
+                "05": "0.00", "06": "0.00", "07": "285.00", "19": "285.00",
+            }),
+        )
+        for day, quarter, amount in [("2026-09-01", "2026-Q3", 150000),
+                                     ("2026-10-10", period, gross - 150000)]:
+            tx = db.add_transaction(period_key=quarter, transaction_date=day, booking_date=day,
+                entry_type="income", description="Synthetic design work", currency="EUR",
+                amount_minor=amount, amount_eur_minor=amount, lifecycle_status="posted")
+            db.add_detailed_tax_treatment(transaction_id=tx["transaction_id"], treatment_type="income",
+                taxable_base_minor=amount, include_modelo130=True, tax_code="outside_scope")
+        db.seed_unreviewed_obligations(period)
+    _write_dashboard_cache(config, period, as_of="2026-10-12",
+                           modelo130_values={"19":"1.00", "difficult_expenses":"2.00"})
+    path = config.cache_root / period / "dashboard.json"
+    original = path.read_bytes()
+    app = LocalAccountingApp(config)
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(type(app), "today", property(lambda _: date(2026, 12, 31)))
+        result = app.taxes(period, as_of=date(2026, 12, 31))
+        assert app.dashboard(period)["tax_forms"]["modelo130"]["headline_value"] == f"{(payment - 28500)/100:.2f}"
+    detail = result["irpf_calculation"]
+    assert detail["source"] == "preview"
+    assert detail["allowance_percent"] == 10
+    assert detail["allowance_cap_minor"] == 300000
+    assert detail["allowance_minor"] == allowance
+    assert detail["previous_boxes_minor"] == {"01": 150000, "02": 7500}
+    assert detail["boxes_minor"]["05"] == 28500
+    assert result["tax_summary"]["estimated_payable_minor"] == payment - 28500
+    assert result["tax_summary"]["total_payable_minor"] is None
+    assert path.read_bytes() == original
+    filed = app.taxes("2026-Q3", as_of=date(2026, 12, 31))["irpf_calculation"]
+    assert filed["source"] == "filed"
+    assert filed["boxes_minor"]["02"] == 7500
+    assert filed["allowance_minor"] is None

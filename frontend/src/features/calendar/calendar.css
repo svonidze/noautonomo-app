@@ -1,0 +1,111 @@
+.financial-calendar { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); font-variant-numeric:tabular-nums; container-type:inline-size }
+.financial-calendar :is(h2,h3,p) { margin:0 }
+.financial-calendar h2 { font-size:1.2rem }
+.financial-calendar h2::first-letter,.cal-month-name::first-letter { text-transform:uppercase }
+.financial-calendar h3 { font-size:1rem }
+.financial-calendar :where(button:not(.secondary-button)) { color:inherit; border:0; background:none; padding:0 }
+.financial-calendar :focus-visible { outline:3px solid var(--focus-ring); outline-offset:-3px; z-index:2 }
+.cal-bar,.cal-fields,.cal-switch,.cal-step { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.cal-bar { justify-content:space-between; gap:12px }
+.cal-switch,.cal-step,.cal-panel,.cal-stats,.cal-alerts,.cal-list,.cal-week { background:white; border:1px solid var(--line); border-radius:var(--radius) }
+.cal-switch,.cal-step { padding:3px; gap:2px }
+.financial-calendar :is(.cal-switch,.cal-step) button { min-height:34px; padding:5px 13px; font-size:.9rem; font-weight:550; border-radius:4px }
+.financial-calendar .cal-step button[aria-label] { font-size:1.4rem; line-height:1 }
+.financial-calendar button:not(.secondary-button):hover { background:var(--surface-muted) }
+.financial-calendar .cal-switch [aria-pressed=true]:not(.secondary-button) { background:var(--accent-dark); color:white }
+.cal-panel { padding:18px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px }
+.cal-fields :is(input,select) { width:auto; min-width:0; max-width:100%; font-size:.88rem }
+.cal-fields label { font-size:.88rem }
+.cal-stats,.cal-alerts,.cal-week { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:hidden }
+.cal-stats>div { display:grid; align-content:start; gap:4px; padding:15px 18px; overflow-wrap:anywhere; border-left:1px solid var(--line) }
+.cal-stats>div:first-child,.cal-alerts>button:first-child { border-left:0 }
+.cal-stats span,.cal-muted,.cal-stats small,.cal-row small,.cal-detail small { color:var(--muted-on-soft); font-size:.86rem }
+.cal-stats strong { font-size:1.35rem; line-height:1.2 }
+.cal-stats>div:first-child strong { color:var(--accent-dark) }
+.cal-stats>div:nth-child(2) strong { color:var(--danger) }
+.cal-stats>div:last-child { background:#fff8ed; color:var(--warning-text) }
+.cal-alerts { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.financial-calendar .cal-alerts button { display:flex; gap:6px; flex-wrap:wrap; align-items:center; text-align:left; font-size:.88rem; padding:11px 14px; border-left:1px solid var(--line) }
+.cal-alerts span:last-child { margin-left:auto; font-size:1.1rem }
+.cal-alerts [aria-expanded=true],.cal-week [aria-pressed=true] { box-shadow:inset 0 -3px var(--accent) }
+.cal-alert { color:var(--warning-text); background:var(--warning-soft); padding:10px 14px }
+.cal-months { display:grid; grid-template-columns:minmax(0,1fr); gap:16px }
+.cal-months.compact { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.financial-calendar .cal-month-name { width:100%; font-weight:650; text-align:left; padding:8px 0; color:var(--accent-dark) }
+.cal-month-name small { float:right }
+.cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:1px; border:1px solid var(--line); border-radius:5px; background:var(--line); overflow:hidden }
+.cal-weekday,.cal-blank { background:#f6f8f7 }
+.cal-weekday { padding:7px; color:var(--muted-on-soft); font-size:.77rem; text-align:center; text-transform:uppercase; font-weight:650 }
+.cal-cell { position:relative; background:white; min-height:102px }
+.cal-cell.chosen { background:#f2fbf8; box-shadow:inset 0 0 0 2px var(--accent-dark) }
+.financial-calendar .cal-day { display:flex; align-items:center; width:100%; padding:5px; gap:4px; font-size:.88rem }
+.cal-day>span:first-child { display:grid; place-items:center; width:25px; height:25px; border-radius:50% }
+.current .cal-day>span:first-child { background:var(--accent-dark); color:white }
+.cal-count { margin-left:auto; padding:0 4px; font-weight:600; color:var(--muted-on-soft) }
+.cal-preview { display:grid; gap:3px; padding:0 5px 6px; grid-template-columns:minmax(0,1fr) }
+.financial-calendar .positive { --ink:#07573f; --tint:var(--accent-soft) }
+.financial-calendar .negative { --ink:#882828; --tint:var(--danger-soft) }
+.financial-calendar .warning { --ink:#714307; --tint:var(--warning-soft) }
+.financial-calendar .tax { --ink:#204f81; --tint:var(--info-soft) }
+.financial-calendar .neutral { --ink:#46504d; --tint:var(--surface-muted) }
+.financial-calendar .cal-preview button { position:relative; color:var(--ink,var(--accent-dark)); background:var(--tint); padding:3px 5px; font-size:.78rem; border-radius:3px; white-space:normal; overflow-wrap:anywhere; line-height:1.28; text-align:left }
+.cal-preview strong,.cal-row small { display:block }
+.cal-dots { display:none; gap:2px }
+.cal-dots i { background:var(--ink); width:5px; height:5px; border-radius:50% }
+.compact .cal-cell { min-height:42px }
+.compact .cal-dots { display:flex }
+.financial-calendar .compact .cal-day { position:relative; flex-direction:column; padding:3px 0; height:100%; gap:2px }
+.compact .cal-count { position:absolute; top:0; right:0; font-size:.62rem; padding:1px }
+.cal-week { grid-template-columns:repeat(7,minmax(0,1fr)) }
+.financial-calendar .cal-week button { display:grid; gap:5px; padding:12px 4px; font-size:.88rem; overflow-wrap:anywhere; border-right:1px solid var(--line) }
+.cal-week span { font-size:.8rem }
+.cal-selected { padding-top:4px }
+.cal-columns { display:grid; align-items:center; grid-template-columns:1fr 2.5fr 1.4fr 1fr; gap:10px; text-align:left; font-size:.9rem; width:100%; overflow-wrap:anywhere }
+.cal-columns>*:last-child {text-align:right}
+.cal-head,.financial-calendar .cal-row { padding:11px 14px }
+.cal-head { background:var(--surface-muted); font-weight:600; font-size:.8rem }
+.cal-head button { text-align:left }
+.financial-calendar .cal-row { border-top:1px solid var(--line); border-left:4px solid var(--ink) }
+.cal-row>strong { color:var(--ink) }
+.cal-detail { width:min(490px,94vw); border:none; border-radius:8px; box-shadow:var(--shadow); padding:22px; color:var(--text); overflow-wrap:anywhere }
+.cal-detail::backdrop { background:#132b2666 }
+.cal-detail[open] { display:grid; gap:14px }
+.cal-detail a { color:var(--accent-dark) }
+@container (max-width:880px) {
+ .cal-months.compact { grid-template-columns:minmax(0,1fr) }
+ .cal-stats strong {font-size:1.1rem}
+}
+@container (max-width:680px) {
+ .cal-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .cal-stats>div { padding:10px }
+ .cal-alerts {grid-template-columns:1fr}
+ .financial-calendar .cal-alerts button { padding:6px 10px; border-bottom:1px solid var(--line); font-size:.82rem }
+ .cal-panel {padding:10px;gap:12px}
+ .cal-switch,.cal-fields {width:100%}
+ .financial-calendar .cal-switch button {font-size:.8rem;flex:1;padding:5px 2px}
+ .cal-fields :is(input,select,label) {width:100%}
+ .cal-cell {min-height:44px}
+ .cal-preview,.cal-head:not(:has(button)) {display:none}
+ .cal-dots {display:flex}
+ .financial-calendar .cal-day {position:relative;flex-direction:column;padding:4px 0;height:100%;gap:3px}
+ .cal-count {position:absolute;top:0;right:0;font-size:.62rem;padding:1px}
+ .cal-weekday {padding:5px 0}
+ .cal-columns {grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap:5px;font-size:.83rem}
+ .cal-columns>span:nth-child(2) {grid-area:1/1}
+ .cal-columns>span:nth-child(3) {grid-area:2/2;text-align:right}
+ .cal-columns>strong {grid-area:1/2}
+ .cal-head {display:flex}
+ .cal-head span {display:none}
+ .cal-week {grid-template-columns:1fr}
+ .financial-calendar .cal-week button {grid-template-columns:1fr 1fr 1fr;text-align:left;padding:9px}
+}
+.cal-day::after { content:''; position:absolute; inset:0 }
+.cal-cell:has(.cal-day:hover) { background:var(--surface-muted) }
+.cal-legend { display:flex; flex-wrap:wrap; gap:5px 16px; font-size:.8rem; color:var(--muted-on-soft) }
+.cal-legend span::before { content:''; width:8px; height:8px; display:inline-block; margin-right:6px; border-radius:50%; background:var(--ink) }
+.cal-step input { min-height:34px; padding:3px 6px; font-size:.88rem; border:0; border-right:1px solid var(--line); border-radius:0 }
+@container (max-width:400px) {
+ .financial-calendar .cal-step button { padding:5px 9px }
+ .cal-step { width:100%; justify-content:space-between }
+ .cal-step input { width:43%; min-width:0 }
+}

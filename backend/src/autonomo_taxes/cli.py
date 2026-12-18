@@ -258,7 +258,7 @@ from .tax_report_sequence import (
     write_tax_report_sequence_csv,
     write_tax_report_sequence_markdown,
 )
-from .tax_rules import IMMEDIATE_WRITE_OFF_UNIT_LIMIT_EUR, difficult_expense_rate_for_year
+from .tax_rules import IMMEDIATE_WRITE_OFF_UNIT_LIMIT_EUR, difficult_expense_rule_for_year
 from .target_values_coverage import (
     build_target_values_coverage,
     write_target_values_coverage_csv,
@@ -1711,13 +1711,15 @@ def _cmd_modelo130(args: argparse.Namespace) -> int:
     )
     previous, previous_warnings = previous_positive_payments_with_warnings(xolo_root / "TAX_REPORT", year, quarter)
     warnings.extend(previous_warnings)
+    rule = difficult_expense_rule_for_year(year, quarter=quarter)
     result = calculate_modelo130(
         income_ytd,
         deductible_before_difficult,
         previous,
         minoracion=target.get("13", Decimal("0.00")) if target else Decimal("0.00"),
         include_difficult_expenses=args.difficult_expenses_policy == "include",
-        difficult_expenses_rate=difficult_expense_rate_for_year(year),
+        difficult_expenses_rate=rule.rate,
+        difficult_expenses_cap=rule.annual_cap_eur,
     )
     manifest = _build_manifest(args, xolo_root, out_dir, target is not None)
 
@@ -1795,7 +1797,7 @@ def _final_entries(
         )
         warnings.append(
             "Parsed local expense PDFs are used only for reconciliation because --xolo-expense-ledger is set; "
-            f"ignored parsed expense deductible before 5%: {format_es(ignored_local)} EUR"
+            f"ignored parsed expense deductible before allowance: {format_es(ignored_local)} EUR"
         )
         return [e for e in income_entries + non_reviewed if not e.review_required and e.kind != "expense"]
     return [e for e in income_entries + expense_entries + non_reviewed if not e.review_required]
