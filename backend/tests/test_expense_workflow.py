@@ -10,7 +10,7 @@ import pytest
 
 from autonomo_taxes.depreciation import schedule
 from autonomo_taxes.ledger_db import LATEST_SCHEMA_VERSION, open as open_db
-from autonomo_taxes.expense_workflow import get_draft, save_draft, preview, confirm_and_post, recognize_period, ExpenseWorkflowError
+from autonomo_taxes.expense_workflow import get_draft, save_draft, preview, confirm_and_post, recognize_period, ExpenseWorkflowError, DEFAULT_DECISION_REASON
 from autonomo_taxes.tax_row_loader import load_tax_rows
 from autonomo_taxes.tax_engine import calculate_modelo303_rows
 from autonomo_test_support.review_confirm import _invoice_fixture, _approve_decision
@@ -104,6 +104,15 @@ def test_schedule_is_bounded_and_uses_one_share(start):
 def test_whole_leap_year_equals_annual_rate():
     rows=schedule(basis_minor=100000,business_use_ratio=1,annual_rate_basis_points=2500,placed_in_service_on='2024-01-01',method='linear')
     assert sum(row['amount_minor'] for row in rows if row['period_key'].startswith('2024'))==25000
+
+
+def test_equipment_posted_without_a_comment_records_the_default_decision(tmp_path):
+    fixture,draft=setup_draft(tmp_path,method='linear')
+    with open_db(fixture['database']) as db:
+        p=deepcopy(draft['payload']);p['decision']['reason']=None
+        saved=save_draft(db,fixture['transaction_id'],payload=p,expected_version=draft['draft_version'],source_snapshot_hash=draft['current_snapshot_hash'],actor='test')
+        commit(db,fixture,saved,tmp_path)
+        assert db.connection.execute('SELECT advisor_decision FROM assets').fetchone()[0]==DEFAULT_DECISION_REASON
 
 
 @pytest.mark.parametrize('method',['immediate','linear'])
