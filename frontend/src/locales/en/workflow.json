@@ -88,6 +88,7 @@
   "workflow.replaceFieldsWithCurrentSourceValuesTheSavedDraft": "Replace fields with current source values? The saved draft remains in audit history.",
   "workflow.retryFollowUp": "Retry follow-up",
   "workflow.reverseCharge": "Reverse charge",
+  "workflow.reverseChargeExplanation": "As the buyer, you calculate the VAT on this purchase and report it in Modelo 303. If you claim the full deduction in the same period, this purchase adds €0 to your VAT payment.",
   "workflow.reviewAndPostExpense": "Review and post expense",
   "workflow.reviewedAnnualRate": "Reviewed annual rate, %",
   "workflow.saveDraft": "Save draft",

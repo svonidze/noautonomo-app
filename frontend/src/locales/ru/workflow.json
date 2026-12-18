@@ -88,6 +88,7 @@
   "workflow.replaceFieldsWithCurrentSourceValuesTheSavedDraft": "Заменить поля текущими данными источника? Сохранённый черновик останется в истории.",
   "workflow.retryFollowUp": "Повторить обновление",
   "workflow.reverseCharge": "Обратное начисление IVA",
+  "workflow.reverseChargeExplanation": "Вы как покупатель сами рассчитываете IVA по этой покупке и отражаете его в Modelo 303. Если вы заявляете полный вычет в том же периоде, доплата IVA по этой покупке составляет 0 €.",
   "workflow.reviewAndPostExpense": "Проверить и провести расход",
   "workflow.reviewedAnnualRate": "Подтверждённая годовая ставка, %",
   "workflow.saveDraft": "Сохранить черновик",

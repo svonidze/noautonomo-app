@@ -57,6 +57,34 @@ function fixture(pending = false) {
 async function locale(page: Page) {
   await page.locator('[data-locale="en"]').click();
 }
+test('a posted reverse-charge expense explains who reports the VAT', async ({ page }) => {
+  const data = fixture();
+  await page.route(`**/api/transactions/${ID}`, (route) =>
+    route.fulfill({
+      json: {
+        ...data,
+        tax_treatments: [
+          { ...data.tax_treatments[0], tax_code: 'non_eu_service_expense' },
+          { ...data.tax_treatments[1], tax_code: 'domestic_expense' },
+        ],
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(DETAIL);
+  const help = page.locator('.reverse-charge-help');
+  await expect(help).toHaveCount(1);
+  const summary = help.locator('summary');
+  await expect(summary).toHaveText('Обратное начисление IVA');
+  await expect(help.locator('p')).toBeHidden();
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(help.locator('p')).toBeVisible();
+  await expect(help.locator('p')).toContainText('сами рассчитываете IVA');
+  await expect(help.locator('p')).toContainText('Modelo 303');
+  await expect(help.locator('p')).toContainText('полный вычет в том же периоде');
+});
+
 test('Vue expense uses authoritative period, preserves notes and values, and returns to list query', async ({
   page,
 }) => {

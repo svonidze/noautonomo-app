@@ -3,6 +3,13 @@ import { localeTag, type MessageId } from '../../core/i18n.ts';
 import { eur, formatDateText } from '../../core/format.ts';
 export type Scalar = string | number | boolean | null;
 export type Fields = Record<string, Scalar>;
+export const isReverseChargeExpense = (taxCode: string) =>
+  [
+    'eu_service_expense',
+    'eu_goods_expense',
+    'non_eu_service_expense',
+    'domestic_reverse_charge_expense',
+  ].includes(taxCode);
 export interface ExpensePayload {
   facts: Fields;
   decision: {

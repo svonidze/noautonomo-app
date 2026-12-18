@@ -88,6 +88,7 @@
   "workflow.replaceFieldsWithCurrentSourceValuesTheSavedDraft": "¿Sustituir los campos por los valores actuales del origen? El borrador guardado permanece en el historial de auditoría.",
   "workflow.retryFollowUp": "Reintentar tareas posteriores",
   "workflow.reverseCharge": "Inversión del sujeto pasivo",
+  "workflow.reverseChargeExplanation": "Como comprador, calculas el IVA de esta compra y lo declaras en el Modelo 303. Si deduces todo el IVA en el mismo periodo, esta compra añade 0 € al IVA a ingresar.",
   "workflow.reviewAndPostExpense": "Revisar y contabilizar gasto",
   "workflow.reviewedAnnualRate": "Tipo anual revisado, %",
   "workflow.saveDraft": "Guardar borrador",

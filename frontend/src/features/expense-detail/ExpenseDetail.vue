@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import TaxAttributionDetails from '../review/TaxAttributionDetails.vue';
+import ReverseChargeHelp from '../review/ReverseChargeHelp.vue';
+import { isReverseChargeExpense } from '../review/workflow-model.ts';
 import FxRateTrigger from '../../components/FxRateTrigger.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useLocale } from '../../vue/locale.ts';
@@ -306,6 +308,7 @@ const navigate = (event: MouseEvent) => followSpaLink(event, props.context.servi
           <template v-if="treatments.length"
             ><div v-for="(row, index) in treatments" :key="index" class="expense-treatment">
               <small>{{ treatmentLabel(row) }}</small>
+              <ReverseChargeHelp v-if="isReverseChargeExpense(row.tax_code || '')" />
               <dl class="review-facts-list">
                 <div>
                   <dt>{{ t('fields.taxCode') }}</dt>
