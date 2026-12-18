@@ -266,3 +266,61 @@ test('the sidebar and theme work when browser storage is blocked', async ({ page
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(dark).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('Google Tasks previews changes and resolves a manual edit explicitly', async ({ page }) => {
+  await fixture(page);
+  let resolved = false;
+  const calls: string[] = [];
+  await page.route('**/api/google-tasks/*', async (route) => {
+    const op = route.request().url().split('/').pop()!;
+    calls.push(op);
+    if (op === 'status')
+      return route.fulfill({
+        json: {
+          configured: true,
+          enabled: true,
+          list: 'Synthetic tasks',
+          linked: 2,
+          conflicts: resolved ? 0 : 1,
+          pending: 0,
+          result: 'ok',
+        },
+      });
+    if (op === 'resolve') {
+      expect(route.request().postDataJSON()).toEqual({
+        key: 'tax:example',
+        choice: 'keep',
+        revision: 4,
+      });
+      resolved = true;
+    }
+    await route.fulfill({
+      json: {
+        counts: {},
+        items: resolved
+          ? []
+          : [
+              {
+                key: 'tax:example',
+                title: 'Synthetic check',
+                operation: 'conflict',
+                revision: 4,
+                reason: 'manual',
+                candidates: [],
+              },
+            ],
+      },
+    });
+  });
+  await page.goto('/settings');
+  const panel = page.locator('.task-settings');
+  await expect(panel).toContainText('Synthetic tasks');
+  await expect(panel.locator('.primary-button')).toBeDisabled();
+  await panel.locator('.task-buttons button').first().click();
+  await expect(panel).toContainText('Synthetic check');
+  expect(calls).not.toContain('sync');
+  page.once('dialog', (d) => d.accept());
+  await panel.locator('article button').first().click();
+  await expect(panel.locator('article')).toHaveCount(0);
+  expect(resolved).toBe(true);
+});

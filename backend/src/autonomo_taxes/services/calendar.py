@@ -208,7 +208,7 @@ def _movements(connection, start, end, today):
                 )
 
 
-def _tax_events(db, today, load_cache):
+def tax_schedules(db):
     references = _references()
     schedules = {(r["period_key"], r["form_code"]): r for r in references}
     for row in db.list_tax_calendar_entries():
@@ -219,6 +219,11 @@ def _tax_events(db, today, load_cache):
             and row["source_checked_on"] >= existing["source_checked_on"]
         ):
             schedules[key] = row
+    return schedules
+
+
+def _tax_events(db, today, load_cache):
+    schedules = tax_schedules(db)
     obligations = {(o["period_key"], o["obligation_code"]): o for o in db.list_obligations()}
     periods = {p["period_key"]: p for p in db.list_periods()}
     receipts = set()

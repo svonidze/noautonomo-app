@@ -106,3 +106,19 @@ def test_settings_failure_does_not_disclose_database_path(tmp_path):
 # Requires the separately built optional UI assets.
 import pytest
 pytestmark = pytest.mark.web
+
+
+def test_google_tasks_private_routes_and_origin(tmp_path, monkeypatch):
+    from autonomo_taxes import google_tasks_client
+    monkeypatch.setattr(google_tasks_client, "CONFIG", tmp_path/"no-connection")
+    with server_for(tmp_path) as (client,headers,_):
+        assert request(client, "GET", "/api/google-tasks/status", {})[0] != 200
+        code,cache,payload=request(client,"GET","/api/google-tasks/status",headers)
+        assert code==200 and payload=={"configured":False}
+        assert "no-store" in cache
+        for op in ("preview","sync","resolve"):
+            path="/api/google-tasks/"+op
+            assert request(client,"POST",path,dict(headers,Origin="https://invalid.example"),{})[0] in (400,403)
+            code,_,data=request(client,"POST",path,headers,{})
+            assert code==503 and data["code"]=="google_tasks_configuration"
+        assert request(client,"POST","/api/google-tasks/sync",headers,{"list_id":"other"})[0]==400

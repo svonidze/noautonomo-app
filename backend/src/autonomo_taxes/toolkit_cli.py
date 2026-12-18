@@ -52,6 +52,10 @@ def register_commands(groups):
         parser.set_defaults(_toolkit_action=f"{group}.{name}", _operational_handler=run)
         return parser
 
+    for name in ("preview", "status", "sync", "resolve"):
+        task = command("google-tasks", name, "Google Tasks " + name, input=name == "resolve")
+        if name == "sync":
+            task.add_argument("--scheduled", action="store_true", help="Honor retry delays and print counts only")
     local = command(
         "intake", "local", "Accept one local original for review", input=True
     )
@@ -301,6 +305,11 @@ def public_value(value):
 
 def dispatch(app, args):
     action = args._toolkit_action
+    if action.startswith("google-tasks."):
+        scheduled = getattr(args, "scheduled", False)
+        result = app.google_tasks(args.google_tasks_command,
+            read_input(args.input) if args.google_tasks_command == "resolve" else None, scheduled=scheduled)
+        return {"counts": result["counts"]} if scheduled and "counts" in result else result
     if action == "intake.local":
         facts = _validated_intake_fields(read_input(args.input))
         if args.google_folder_id and not re.fullmatch(

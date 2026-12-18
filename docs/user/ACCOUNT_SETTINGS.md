@@ -110,3 +110,26 @@ operator must repair it with a known valid policy. The existing failure alert
 and backup-freshness checks remain in force. Credentials, arbitrary paths,
 remote destinations, restore controls and timer activation are deliberately
 outside this web form.
+
+## Google Tasks
+
+On the private service, **Settings → Google Tasks** shows the pinned list,
+last successful run in Madrid time and counts of linked, pending and conflicting
+actions. An operator must first [configure server access](../../ops/docs/GOOGLE_TASKS.md).
+Preview changes before using **Sync now**. Scheduled runs check the entire
+list every 15 minutes when the server timer is enabled.
+
+The export includes tax preparation, classification, filing and payment
+checks, recurring duties, actions for every authority, quarterly document
+queues and one depreciation reminder per quarter. Unconfirmed obligations
+are checks. The initial import groups historical unresolved obligations by
+year and undated response checks by authority and year. Known future
+schedules are included in full. Periodic reminders extend with the calendar.
+The notes contain a private application link requiring the usual access.
+
+Due dates are calendar days in Madrid. Google Tasks API does not provide
+a scheduled notification time. The app creates separate occurrences.
+Keep personal notes outside the NoAutonomo block. If an item was manually
+moved, edited, completed or deleted, review the conflict, retain the Google
+version, restore the application version or select an existing task.
+A check mark in Google never files a return, pays a balance or posts an entry.

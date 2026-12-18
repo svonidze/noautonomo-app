@@ -34,7 +34,7 @@ from .tax_rules import ALL_FORM_CODES, ANNUAL_FORM_CODES, FORM_RULES, QUARTERLY_
 from .vat_classification import is_vat_investment_good
 
 
-LATEST_SCHEMA_VERSION = 34
+LATEST_SCHEMA_VERSION = 35
 
 # Migrations that rebuild a table referenced by a foreign key. They must
 # run with foreign-key enforcement temporarily disabled, and that pragma
@@ -8610,6 +8610,20 @@ def _migration_34(connection: sqlite3.Connection) -> None:
     """)
 
 
+def _migration_35(connection: sqlite3.Connection) -> None:
+    connection.execute("""CREATE TABLE google_task_links (
+        action_key TEXT PRIMARY KEY, list_id TEXT NOT NULL, task_id TEXT,
+        state TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+        action_json TEXT NOT NULL, remote_hash TEXT, intent_hash TEXT,
+        revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+        UNIQUE(list_id, task_id)
+    )""")
+    connection.execute("""CREATE TABLE google_task_runs (
+        run_id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, finished_at TEXT,
+        result TEXT NOT NULL, counts TEXT NOT NULL DEFAULT '{}', retry_at TEXT
+    )""")
+
+
 _MIGRATIONS = {
     1: _migration_1,
     2: _migration_2,
@@ -8645,4 +8659,5 @@ _MIGRATIONS = {
     32: _migration_32,
     33: _migration_33,
     34: _migration_34,
+    35: _migration_35,
 }

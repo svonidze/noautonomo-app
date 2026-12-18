@@ -13,6 +13,7 @@ import {
 import { ApiError } from '../../core/http.ts';
 import { errorMessage } from '../../core/error-message.ts';
 import { formatDateText } from '../../core/format.ts';
+import GoogleTasks from './GoogleTasks.vue';
 import BackupStatus from './BackupStatus.vue';
 import {
   emptyProfile,
@@ -367,6 +368,7 @@ defineExpose({ canLeave, isDirty, isBusy: () => pending.value });
           {{ t('settings.form.reload') }}
         </button>
       </section>
+      <GoogleTasks v-if="!context.services.readOnly" :services="context.services" />
     </div>
   </div>
 </template>

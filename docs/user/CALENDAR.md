@@ -31,4 +31,4 @@ before acting. The calendar does not change calculation rules.
 Opening the calendar does not create periods or import records. The existing
 CLI calendar import and ICS export remain separate. The authenticated read
 endpoint accepts ISO dates at `GET /api/calendar?from=2027-01-01&to=2027-02-01`.
-The upper bound is exclusive. No external calendar or reminder service is connected.
+The upper bound is exclusive. Opening this view never sends reminders. Optional [Google Tasks delivery](ACCOUNT_SETTINGS.md#google-tasks) runs separately on the private server.
