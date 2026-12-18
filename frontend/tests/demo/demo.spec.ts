@@ -336,3 +336,13 @@ test('browser back restores the language and route from the previous navigation'
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#transaction-search')).toHaveValue('Atlas');
 });
+
+test('private calendar navigation and events stay outside the demo', async ({ page }) => {
+  await open(page, 'dashboard', 'en');
+  await expect(page.locator('.primary-nav [data-view="calendar"]')).toHaveCount(0);
+  const response = await page.request.get('/demo/api/calendar?from=2027-01-01&to=2027-02-01');
+  expect(response.status()).toBe(404);
+  await page.goto('/demo/#/calendar');
+  await expect(page.locator('#app .empty-state strong')).toBeVisible();
+  await expect(page.locator('.financial-calendar')).toHaveCount(0);
+});

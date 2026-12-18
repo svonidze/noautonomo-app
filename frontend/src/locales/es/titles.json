@@ -18,5 +18,7 @@
   "titles.taxes": "Impuestos y plazos",
   "titles.taxesLead": "Cuánto pagar a la AEAT por el trimestre y cuándo",
   "titles.governmentCases": "Expedientes y avisos",
-  "titles.governmentCasesLead": "Expedientes personales en España: correspondencia, documentos y plazos"
+  "titles.governmentCasesLead": "Expedientes personales en España: correspondencia, documentos y plazos",
+  "titles.calendar": "Calendario",
+  "titles.calendarLead": "Movimientos de dinero, plazos fiscales y próximos pagos"
 }

@@ -696,7 +696,7 @@ class LocalAccountingHandler(BaseHTTPRequestHandler):
             if parsed.path == "/favicon.ico":
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
-            if _is_spa_route(parsed.path):
+            if _is_spa_route(parsed.path) or (parsed.path == "/calendar" and not self.server.app.config.public_demo):
                 # SPA routes serve the app shell plus the session cookie so a
                 # deep link opens directly; everything else keeps the 404.
                 self._serve_static("index.html", set_cookie=True, principal=principal)
@@ -705,6 +705,10 @@ class LocalAccountingHandler(BaseHTTPRequestHandler):
             query = parse_qs(parsed.query)
             if parsed.path == "/api/bootstrap":
                 self._send_json(self.server.app.bootstrap())
+            elif parsed.path == "/api/calendar":
+                self._send_json(self.server.app.calendar(
+                    _single_query(query, "from"), _single_query(query, "to")
+                ))
             elif parsed.path == "/api/annual-adjustments":
                 self._send_json(self.server.app.annual_adjustments(_single_query(query, "year")))
             elif parsed.path == "/api/settings":

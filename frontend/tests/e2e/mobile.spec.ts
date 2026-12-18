@@ -70,7 +70,8 @@ test('the phone menu opens and closes from the keyboard and closes on a route ch
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('a[data-view][data-spa]')).toHaveCount(9);
+  await expect(menu.locator('a[data-view][data-spa]')).toHaveCount(10);
+  await expect(menu.locator('a[data-view]').nth(1)).toHaveAttribute('href', '/calendar');
   await page.keyboard.press('Tab');
   await expect(menu.locator('a[data-view="dashboard"]')).toBeFocused();
   await page.keyboard.press('Escape');

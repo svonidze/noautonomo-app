@@ -1,3 +1,4 @@
+import CalendarView from '../features/calendar/CalendarView.vue';
 import {
   computed,
   markRaw,
@@ -249,8 +250,9 @@ export function useShell() {
       navigate(routeUrl('dashboard', period.value), true);
       return;
     }
-    const next = parseRoute(current.path);
+    const next = runtime.readOnly && current.path === '/calendar' ? null : parseRoute(current.path);
     const query = new URL(current.fullPath, window.location.origin).searchParams;
+    if (next?.view === 'calendar') query.delete('period');
     if (next?.view === 'contact-detail') {
       const saved = window.history.state?.contactGlobalPeriod;
       if (data.periods.some((row) => row.period_key === saved)) period.value = saved;
@@ -258,14 +260,18 @@ export function useShell() {
     } else if (
       next &&
       !next.id &&
-      !['contacts', 'settings', 'aeat-documents', 'government-cases'].includes(next.view)
+      !['contacts', 'settings', 'aeat-documents', 'government-cases', 'calendar'].includes(
+        next.view,
+      )
     )
       period.value =
         knownPeriod(query.toString(), data.periods) || period.value || data.default_period;
     if (
       next &&
       !next.id &&
-      !['contacts', 'settings', 'aeat-documents', 'government-cases'].includes(next.view) &&
+      !['contacts', 'settings', 'aeat-documents', 'government-cases', 'calendar'].includes(
+        next.view,
+      ) &&
       period.value
     )
       query.set('period', period.value);
@@ -341,7 +347,10 @@ export function useShell() {
       revision.value++;
       screen.value = { component: markRaw(component), context };
     };
-    if (next.view === 'government-cases') mount(GovernmentCasesView, { services, settled, notify });
+    if (next.view === 'calendar')
+      mount(CalendarView, { services, settled, query, replacePresentation });
+    else if (next.view === 'government-cases')
+      mount(GovernmentCasesView, { services, settled, notify });
     else if (next.view === 'aeat-documents')
       mount(AeatDocumentsView, {
         services,
@@ -483,9 +492,13 @@ export function useShell() {
     await whileBusy(async () => {
       try {
         if (
-          !['contact-detail', 'expense-detail', 'aeat-documents', 'government-cases'].includes(
-            route.value?.view || '',
-          )
+          ![
+            'contact-detail',
+            'expense-detail',
+            'aeat-documents',
+            'government-cases',
+            'calendar',
+          ].includes(route.value?.view || '')
         ) {
           await calculate(captured);
           if (version === generation)

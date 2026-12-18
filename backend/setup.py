@@ -12,5 +12,14 @@ class BuildCore(build_py):
         if output.exists():
             shutil.rmtree(output)
         super().run()
+        # Ship the same public inputs used by the explicit calendar import command.
+        references = Path(__file__).resolve().parents[1] / "reference/tax-calendars"
+        target = output.parent / "tax_calendars"
+        if target.exists():
+            shutil.rmtree(target)
+        if references.is_dir():
+            target.mkdir(parents=True)
+            for path in references.glob("[0-9][0-9][0-9][0-9].json"):
+                shutil.copyfile(path, target / path.name)
 
 setup(cmdclass={"build_py": BuildCore})

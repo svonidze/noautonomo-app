@@ -35,4 +35,6 @@ from it. Plan files are named `YYYY-MM-DD-topic.md` by the date the plan was
 first written, not the date it was committed.
 
 The repository's shared examples are in [examples/](../examples/) and the
-official calendar input is [reference/tax-calendars/2026.json](../reference/tax-calendars/2026.json).
+official calendar inputs cover [2026](../reference/tax-calendars/2026.json) and
+[2027](../reference/tax-calendars/2027.json). See [Calendar](user/CALENDAR.md)
+for the difference between cash payments and filing deadlines.

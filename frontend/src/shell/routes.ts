@@ -1,5 +1,6 @@
 export const views = [
   'dashboard',
+  'calendar',
   'income',
   'expenses',
   'review',
@@ -52,7 +53,10 @@ export function routeUrl(
     view === 'contact-detail' ? 'contacts' : view === 'expense-detail' ? 'expenses' : view;
   const path = `/${root}${options.id ? `/${encodeURIComponent(canonicalId(options.id))}` : ''}`;
   const query = new URLSearchParams();
-  if (period && !['settings', 'contacts', 'aeat-documents', 'government-cases'].includes(view))
+  if (
+    period &&
+    !['settings', 'contacts', 'aeat-documents', 'government-cases', 'calendar'].includes(view)
+  )
     query.set('period', period);
   if ((view === 'expenses' || view === 'income') && options.q) query.set('q', options.q);
   if (view === 'review' && !options.id && options.tab && options.tab !== 'queue')

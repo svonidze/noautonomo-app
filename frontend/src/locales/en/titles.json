@@ -18,5 +18,7 @@
   "titles.taxes": "Taxes and deadlines",
   "titles.taxesLead": "How much to pay AEAT for the quarter and when",
   "titles.governmentCases": "Cases and notices",
-  "titles.governmentCasesLead": "Personal cases in Spain: correspondence, documents and deadlines"
+  "titles.governmentCasesLead": "Personal cases in Spain: correspondence, documents and deadlines",
+  "titles.calendar": "Calendar",
+  "titles.calendarLead": "Cash flow, tax deadlines and upcoming payments"
 }
