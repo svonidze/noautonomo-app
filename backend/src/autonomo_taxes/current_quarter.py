@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
+from .tax_rules import difficult_expense_rule_for_year
 from .tax_engine import (
     CalculationBlocked,
     TaxRow,
@@ -101,6 +102,10 @@ def build_current_quarter_dashboard(
             "tax_calculation_date_basis": "reviewed_irpf_iva_attribution",
             "difficult_expenses": "year_specific_aeat_rule",
             "difficult_expenses_rate": difficult_expenses_rate,
+            "difficult_expenses_cap": (
+                difficult_expense_rule_for_year(year, quarter=quarter).annual_cap_eur
+                if difficult_expenses_rate else Decimal(0)
+            ),
             "previous_positive_casilla_07": previous_positive_casilla_07,
             "previous_negative_carry": previous_negative_carry,
             "previous_vat_compensation": previous_vat_compensation,

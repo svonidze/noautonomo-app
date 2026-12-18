@@ -63,6 +63,7 @@ export interface TaxFormSummary {
   direct_debit_cutoff_on?: string;
 }
 export interface TaxesData {
+  irpf_calculation?: IrpfCalculation | null;
   period: string;
   period_state?: { phase?: string };
   tax_summary?: TaxSummary;
@@ -171,4 +172,13 @@ export interface ScheduleRow {
 export interface AssetScheduleData {
   native: boolean;
   rows: ScheduleRow[];
+}
+
+export interface IrpfCalculation {
+  source: 'preview' | 'filed';
+  boxes_minor: Record<'01' | '02' | '03' | '04' | '05' | '19', number> & { '06': number | null };
+  previous_boxes_minor: { '01': number; '02': number } | null;
+  allowance_minor: number | null;
+  allowance_percent: number | null;
+  allowance_cap_minor: number | null;
 }
