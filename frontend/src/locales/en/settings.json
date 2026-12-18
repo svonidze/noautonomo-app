@@ -1,4 +1,6 @@
 {
+  "settings.form.theme": "Theme",
+  "settings.form.lightTheme": "Light theme",
   "settings.form.darkTheme": "Dark theme",
   "settings.form.activities": "Tax activities",
   "settings.form.activitiesNote": "Registration details used by accounting books. Changing codes or regimes needs supporting documents and a separate procedure; these details are read-only here.",

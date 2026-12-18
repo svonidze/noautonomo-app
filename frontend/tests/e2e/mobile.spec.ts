@@ -206,3 +206,67 @@ test('beside the sidebar on a tablet a table reads as labelled cards', async ({ 
   ).toEqual(['block', `"${transactions['transactions.amountEur']}"`]);
   expect(await overflows(page)).toBe(false);
 });
+
+test('the compact sidebar keeps the selected route, preferences and keyboard navigation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/review?period=2026-Q3&tab=posting');
+  const toggle = page.locator('.sidebar-toggle');
+  const sidebar = page.locator('.sidebar');
+  const preferences = sidebar.locator('.sidebar-preferences');
+  const nav = page.locator('#primary-nav');
+  await expect(page.locator('.topbar .locale-control')).toHaveCount(0);
+  await expect(sidebar).toHaveCSS('width', '220px');
+  await expect(preferences.locator('[data-locale]')).toHaveCount(3);
+  await preferences.locator('[data-locale=en]').click();
+  await expect(toggle).toHaveAccessibleName('Collapse sidebar');
+  const url = page.url();
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAccessibleName('Expand sidebar');
+  await expect(sidebar).toHaveCSS('width', '80px');
+  await expect(page.locator('.workspace')).toHaveCSS('margin-left', '80px');
+  await expect(nav.getByRole('link', { name: 'Review' })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Tab');
+  const first = nav.getByRole('link', { name: 'Overview' });
+  await expect(first).toBeFocused();
+  await expect(first.locator('.nav-label')).toHaveCSS('opacity', '1');
+  await preferences.locator('.compact-locale').selectOption('es');
+  await preferences.getByRole('button', { name: 'Tema oscuro' }).click();
+  await expect(page).toHaveURL(url);
+  await page.reload();
+  await expect(preferences.locator('.compact-locale')).toHaveValue('es');
+  await expect(preferences.getByRole('button', { name: 'Tema oscuro' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.setViewportSize({ width: 768, height: 520 });
+  await expect(sidebar).toHaveCSS('width', '80px');
+  await expect(preferences).toBeInViewport();
+  const last = nav.locator('[data-view=settings]');
+  await last.hover();
+  const tooltip = last.locator('.nav-label');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect
+    .poll(async () => Math.abs((await last.boundingBox())!.y - (await tooltip.boundingBox())!.y))
+    .toBeLessThan(5);
+  await nav.locator('[data-view=expenses]').click();
+  await expect(page).toHaveURL(/expenses\?period=2026-Q3/);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize(PHONE);
+  await expect(toggle).toBeHidden();
+  await expect(preferences).toBeHidden();
+  await page.locator('.nav-toggle').click();
+  await expect(preferences.locator('.compact-locale')).toBeHidden();
+  await preferences.locator('[data-locale=ru]').click();
+  await preferences.getByRole('button', { name: 'Светлая тема' }).click();
+  expect(await overflows(page)).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.nav-toggle')).toBeFocused();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(preferences.locator('.compact-locale')).toHaveValue('ru');
+  await toggle.click();
+  await expect(page.locator('.workspace')).toHaveCSS('margin-left', '220px');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+});

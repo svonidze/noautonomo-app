@@ -1,4 +1,6 @@
 {
+  "nav.collapse": "Contraer barra lateral",
+  "nav.expand": "Expandir barra lateral",
   "nav.aria": "Navegación principal",
   "nav.assets": "Activos",
   "nav.aeatDocuments": "Documentos de la AEAT",

@@ -65,6 +65,7 @@ test('original amounts, EUR conversion with clickable FX details, and manual rev
   );
   await page.goto('/expenses?period=2026-Q2');
   for (const locale of ['ru', 'en'] as const) {
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await page.locator(`[data-locale="${locale}"]`).click();
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 1100 });

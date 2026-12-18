@@ -430,6 +430,21 @@ The behavior is pinned by `frontend/tests/unit/core.test.ts` (state helpers),
   screens the data table is primary and the chart is collapsed. The queue
   aging chart renders from ten queued items.
 
+### Sidebar and appearance
+
+- Above 760 px the private app starts with a 220 px sidebar. The button next
+  to the brand folds it to 80 px and gives the remaining space to the page.
+  Each section keeps its link and accessible name. Its label appears on hover
+  or keyboard focus. The navigation scrolls independently on short screens.
+- The sidebar footer groups language above appearance. The compact version
+  uses a language code dropdown. On phones both groups appear below the links
+  when the menu is open. The public demo keeps the language buttons in the
+  header and has no private preference controls.
+- The sun and crescent buttons select light and dark explicitly. The sidebar
+  and Settings share one selection, marked with a filled or outlined button
+  and `aria-pressed`. Desktop width and theme persist locally when available.
+  Mobile menu visibility is independent of the desktop preference.
+
 ### Narrow screens
 - At 760 px and below the sidebar folds into one bar, no taller than 112 px
   at 375 px: the brand mark, the current section and «Меню» / "Menu" (a
