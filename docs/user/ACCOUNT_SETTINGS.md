@@ -1,7 +1,15 @@
 # Account settings
 
-Open **Settings / Настройки** in the navigation or the SQLite footer. Settings are
+Open **Settings / Настройки** in the navigation. Settings are
 available even when the database has no tax periods.
+
+## Interface preferences
+
+The private app starts in light mode. To switch, turn on **Dark theme** under
+**Settings → Interface** or at the bottom of the left sidebar. On a phone,
+open the navigation menu to find the same switch. Both controls update immediately.
+The browser remembers your choice when you reopen the app. If browser storage
+is blocked, the choice lasts until you reload the page.
 
 ## Taxpayer profile
 
