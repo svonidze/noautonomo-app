@@ -104,9 +104,14 @@ test('calendar legend matches event fills, borders and compact markers in both t
   await page.goto('/calendar?date=2027-01-30');
   await expect(page.locator('.cal-legend .neutral')).toContainText('Документы');
   await expect(page.locator('.cal-legend .warning')).toContainText('RETA');
-  for (const dark of [false, true]) {
+  const themeSwitch = page.locator('.sidebar .theme-switch');
+  for (const [theme, buttonName] of [
+    ['light', 'Светлая тема'],
+    ['dark', 'Темная тема'],
+  ]) {
     await page.setViewportSize({ width: 1440, height: 950 });
-    if (dark) await page.locator('.sidebar').getByRole('switch').check();
+    await themeSwitch.getByRole('button', { name: buttonName }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const palette = await page
       .locator('.cal-legend span')
       .evaluateAll((items) => items.map((item) => getComputedStyle(item).borderInlineStartColor));
